@@ -12,9 +12,11 @@ package guravenamah.jyotish.model;
  *                          false counts any malefics in both places (common practice)
  * @param grahanaOrb        grahana dosha test for the Sun or Moon with Rahu or Ketu: 0 means same sign
  *                          (common reading); a positive value means within that many degrees, in any sign
+ * @param kartariNature     which benefic/malefic test kartari uses, natural or functional by lagna
  */
 public record Conventions(boolean trueNode, NodeAspects nodeAspects, NodeExaltation nodeExaltation,
-                          BrightMoon brightMoon, boolean strictPapaKartari, double grahanaOrb) {
+                          BrightMoon brightMoon, boolean strictPapaKartari, double grahanaOrb,
+                          KartariNature kartariNature) {
 
     public static final double GRAHANA_SAME_SIGN = 0;
 
@@ -42,15 +44,30 @@ public record Conventions(boolean trueNode, NodeAspects nodeAspects, NodeExaltat
      */
     public enum BrightMoon { SHUKLA_PAKSHA, ASHTAMI_TO_ASHTAMI, MORE_THAN_72_DEG_FROM_SUN }
 
+    /**
+     * The benefic/malefic test inside kartari (who hems a house or planet in).
+     * {@link #NATURAL}: BPHS 80.42 and the kartari verses name papa and shubha grahas, the natural division of
+     * BPHS 3.10-11 (Moon by {@link BrightMoon}, Mercury by association) [Classical]; project default.
+     * {@link #FUNCTIONAL}: judge each hemming planet by its functional nature for the lagna (BPHS ch. 34), so a
+     * yogakaraka Saturn does not form papa kartari and a 3rd/6th lord Jupiter does not form shubha kartari.
+     * Neutral or mixed lords and the nodes keep their natural nature. Later practice, no verse [Commentary].
+     */
+    public enum KartariNature { NATURAL, FUNCTIONAL }
+
     /** Mean node, Rahu/Ketu 5-7-9 aspects and the 72° bright Moon rule (decided by Tushar 2026-12-04); other values are the rulebook's current defaults. */
     public static final Conventions PROJECT = new Conventions(false, NodeAspects.FIFTH_SEVENTH_NINTH,
-            NodeExaltation.TAURUS_SCORPIO, BrightMoon.MORE_THAN_72_DEG_FROM_SUN, false, GRAHANA_SAME_SIGN);
+            NodeExaltation.TAURUS_SCORPIO, BrightMoon.MORE_THAN_72_DEG_FROM_SUN, false, GRAHANA_SAME_SIGN,
+            KartariNature.NATURAL);
 
     public Conventions withBrightMoon(BrightMoon rule) {
-        return new Conventions(trueNode, nodeAspects, nodeExaltation, rule, strictPapaKartari, grahanaOrb);
+        return new Conventions(trueNode, nodeAspects, nodeExaltation, rule, strictPapaKartari, grahanaOrb, kartariNature);
     }
 
     public Conventions withGrahanaOrb(double orb) {
-        return new Conventions(trueNode, nodeAspects, nodeExaltation, brightMoon, strictPapaKartari, orb);
+        return new Conventions(trueNode, nodeAspects, nodeExaltation, brightMoon, strictPapaKartari, orb, kartariNature);
+    }
+
+    public Conventions withKartariNature(KartariNature rule) {
+        return new Conventions(trueNode, nodeAspects, nodeExaltation, brightMoon, strictPapaKartari, grahanaOrb, rule);
     }
 }

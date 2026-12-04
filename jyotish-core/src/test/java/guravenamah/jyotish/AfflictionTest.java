@@ -75,7 +75,8 @@ class AfflictionTest {
         assertFalse(p.afflictions().kartariOnHouse(c, 1).shubha());
         // Strict reading needs the 2nd-house malefic retrograde: Mars here is direct.
         Parashari strict = Parashari.create(new Conventions(false, Conventions.NodeAspects.SEVENTH_ONLY,
-                Conventions.NodeExaltation.TAURUS_SCORPIO, Conventions.BrightMoon.SHUKLA_PAKSHA, true, Conventions.GRAHANA_SAME_SIGN));
+                Conventions.NodeExaltation.TAURUS_SCORPIO, Conventions.BrightMoon.SHUKLA_PAKSHA, true, Conventions.GRAHANA_SAME_SIGN,
+                Conventions.KartariNature.NATURAL));
         assertFalse(strict.afflictions().kartariOnHouse(c, 1).papa());
     }
 

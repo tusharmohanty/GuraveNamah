@@ -3,6 +3,7 @@ package guravenamah.jyotish.calc.impl;
 import guravenamah.jyotish.calc.AfflictionCalculator;
 import guravenamah.jyotish.calc.AspectCalculator;
 import guravenamah.jyotish.calc.DignityCalculator;
+import guravenamah.jyotish.calc.LordshipCalculator;
 import guravenamah.jyotish.calc.NaturalNatureCalculator;
 import guravenamah.jyotish.model.Afflictions;
 import guravenamah.jyotish.model.Afflictions.Combustion;
@@ -15,6 +16,7 @@ import guravenamah.jyotish.model.Conventions;
 import guravenamah.jyotish.model.Dignity;
 import guravenamah.jyotish.model.Graha;
 import guravenamah.jyotish.model.GrahaPosition;
+import guravenamah.jyotish.model.Lordship.FunctionalNature;
 import guravenamah.jyotish.rules.AfflictionRules;
 
 import java.util.List;
@@ -24,13 +26,16 @@ public final class ParashariAfflictionCalculator implements AfflictionCalculator
     private final NaturalNatureCalculator nature;
     private final AspectCalculator aspects;
     private final DignityCalculator dignity;
+    private final LordshipCalculator lordship;
 
     public ParashariAfflictionCalculator(Conventions conventions, NaturalNatureCalculator nature,
-                                         AspectCalculator aspects, DignityCalculator dignity) {
+                                         AspectCalculator aspects, DignityCalculator dignity,
+                                         LordshipCalculator lordship) {
         this.conventions = conventions;
         this.nature = nature;
         this.aspects = aspects;
         this.dignity = dignity;
+        this.lordship = lordship;
     }
 
     @Override
@@ -58,19 +63,37 @@ public final class ParashariAfflictionCalculator implements AfflictionCalculator
         boolean papa;
         if (conventions.strictPapaKartari()) {
             // BPHS 80.42: direct malefics in the 12th, retrograde malefics in the 2nd (both moving toward the point).
-            papa = twelfth.stream().anyMatch(o -> nature.isMalefic(chart, o) && !chart.position(o).retrograde())
-                    && second.stream().anyMatch(o -> nature.isMalefic(chart, o) && chart.position(o).retrograde());
+            papa = twelfth.stream().anyMatch(o -> papa(chart, o) && !chart.position(o).retrograde())
+                    && second.stream().anyMatch(o -> papa(chart, o) && chart.position(o).retrograde());
         } else {
-            papa = twelfth.stream().anyMatch(o -> nature.isMalefic(chart, o))
-                    && second.stream().anyMatch(o -> nature.isMalefic(chart, o));
+            papa = twelfth.stream().anyMatch(o -> papa(chart, o))
+                    && second.stream().anyMatch(o -> papa(chart, o));
         }
-        boolean shubha = twelfth.stream().anyMatch(o -> nature.isBenefic(chart, o))
-                && second.stream().anyMatch(o -> nature.isBenefic(chart, o));
-        int papaSides = (twelfth.stream().anyMatch(o -> nature.isMalefic(chart, o)) ? 1 : 0)
-                + (second.stream().anyMatch(o -> nature.isMalefic(chart, o)) ? 1 : 0);
-        int shubhaSides = (twelfth.stream().anyMatch(o -> nature.isBenefic(chart, o)) ? 1 : 0)
-                + (second.stream().anyMatch(o -> nature.isBenefic(chart, o)) ? 1 : 0);
+        boolean shubha = twelfth.stream().anyMatch(o -> shubha(chart, o))
+                && second.stream().anyMatch(o -> shubha(chart, o));
+        int papaSides = (twelfth.stream().anyMatch(o -> papa(chart, o)) ? 1 : 0)
+                + (second.stream().anyMatch(o -> papa(chart, o)) ? 1 : 0);
+        int shubhaSides = (twelfth.stream().anyMatch(o -> shubha(chart, o)) ? 1 : 0)
+                + (second.stream().anyMatch(o -> shubha(chart, o)) ? 1 : 0);
         return new Kartari(papa, shubha, papaSides, shubhaSides);
+    }
+
+    /** Malefic for kartari: natural by default, or functional by lagna ({@link Conventions.KartariNature}). */
+    boolean papa(Chart chart, Graha o) {
+        FunctionalNature f = functional(chart, o);
+        return f != null ? f == FunctionalNature.MALEFIC : nature.isMalefic(chart, o);
+    }
+
+    boolean shubha(Chart chart, Graha o) {
+        FunctionalNature f = functional(chart, o);
+        return f != null ? f == FunctionalNature.BENEFIC : nature.isBenefic(chart, o);
+    }
+
+    /** The functional verdict when the convention asks for it and it is clear-cut; null means use natural nature. */
+    private FunctionalNature functional(Chart chart, Graha o) {
+        if (conventions.kartariNature() != Conventions.KartariNature.FUNCTIONAL || o.isNode()) return null;
+        FunctionalNature f = lordship.lordship(chart, o).nature();
+        return f == FunctionalNature.BENEFIC || f == FunctionalNature.MALEFIC ? f : null;
     }
 
     MaranaKarakaSthana mks(Chart chart, Graha g) {
