@@ -1,0 +1,4 @@
+# Pinned Astrodienst Swiss Ephemeris release (official repo, unmodified source)
+SWISSEPH_REPO=https://github.com/aloistr/swisseph
+SWISSEPH_TAG=v2.10.04
+SWISSEPH_COMMIT=06678c788c5e944fae05c808113d55b88ece3733
