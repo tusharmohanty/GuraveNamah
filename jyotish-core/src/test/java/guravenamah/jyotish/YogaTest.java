@@ -64,9 +64,14 @@ class YogaTest {
         Parashari functional = Parashari.create(Conventions.PROJECT.withKartariNature(Conventions.KartariNature.FUNCTIONAL));
         // Saturn (yogakaraka for Libra) in the 12th, Mars in the 2nd.
         Chart c = libra().put(SATURN, Rashi.VIRGO, 10).put(MARS, Rashi.SCORPIO, 10).chart();
+        // A yogakaraka is always a benefic, under either setting: no papa kartari.
         var natural = P.afflictions().kartariOnHouse(c, 1);
-        assertTrue(natural.papa());
-        assertEquals(2, natural.papaSides());
+        assertFalse(natural.papa());
+        assertEquals(1, natural.papaSides());
+        assertEquals(1, natural.shubhaSides());
+        // Sun (11th lord, natural malefic) in place of Saturn forms it.
+        Chart sun = libra().put(SUN, Rashi.VIRGO, 10).put(MARS, Rashi.SCORPIO, 10).chart();
+        assertTrue(P.afflictions().kartariOnHouse(sun, 1).papa());
         var byLagna = functional.afflictions().kartariOnHouse(c, 1);
         assertFalse(byLagna.papa());
         assertEquals(1, byLagna.papaSides());

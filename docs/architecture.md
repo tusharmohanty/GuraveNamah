@@ -139,7 +139,7 @@ classDiagram
 | Chara karakas (blended: 8 candidates with Rahu reversed, 8 BPHS roles, tie merges Matru and Putra, fixed-karaka fallback) and karakamsa | `BlendedCharaKarakaCalculator` | BPHS ch. 32–33, Jaimini 1.1.11–19; the blend is Tushar's convention |
 | Vimshottari dasha: balance at birth, mahadashas, antardashas, pratyantardashas, running period at any date | `ParashariVimshottariCalculator` | BPHS ch. 46 vv. 12–16; dasha year = 365.25 days [VARIANT] |
 | Pancha Mahapurusha yogas (Ruchaka, Bhadra, Hamsa, Malavya, Sasa: own or exaltation sign in a kendra from the lagna; kendra from the Moon reported as a variant), vargottama grahas and lagna | `ParashariYogaCalculator` → `Yogas` | BPHS 75.1–2; Moon variant from Santhanam's note [VARIANT] |
-| Planet Strength Model, five layers: Nn, Ps, K; c, Sc, E; kt, φ, I; f, h, O, R per planet, and L, Q, V, T, C, Hs and house strength per house. Q averages occupants and full aspects only. Vargottama adds 0.1 to Ps; Mahapurusha yogas are recorded on the planet, not scored again | `scoring.FiveLayerScorer` | Model doc v2; every weight and reference is [Invented] until calibrated |
+| Planet Strength Model, five layers: Nn, Ps, K; c, Sc, E; kt, φ, I; f, h, O, R per planet, and L, Q, V, T, C, Hs and house strength per house. Q averages occupants and full aspects only; a yogakaraka always counts as a benefic there and in kartari. Vargottama adds 0.1 to Ps; Mahapurusha yogas are recorded on the planet, not scored again | `scoring.FiveLayerScorer` | Model doc v2; every weight and reference is [Invented] until calibrated |
 
 ### Shadbala choices
 

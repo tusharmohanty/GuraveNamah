@@ -234,12 +234,12 @@ public final class FiveLayerScorer implements ChartScorer {
         int count = 0;
         for (Graha o : chart.bhava(hse).occupants()) {
             if (o == lord) continue;   // counted in l only
-            q += (p.nature().isBenefic(chart, o) ? 1 : -1) * ps.get(o).e();
+            q += sign(chart, o) * ps.get(o).e();
             count++;
         }
         for (Aspect a : p.aspects().aspectsOnHouse(chart, hse)) {
             if (!a.isFull()) continue;   // full aspects only (Tushar, 2026-12-04): partial ones saturated q
-            q += (p.nature().isBenefic(chart, a.from()) ? 1 : -1) * ps.get(a.from()).e() * a.strength();
+            q += sign(chart, a.from()) * ps.get(a.from()).e() * a.strength();
             count++;
         }
         q = count == 0 ? 0 : clip(q / count);
@@ -249,6 +249,12 @@ public final class FiveLayerScorer implements ChartScorer {
         double c = clip(2 * ps.get(HOUSE_KARAKA[hse - 1]).e() - 1);   // E can reach 1.25
         double hs = 0.35 * l + 0.25 * q + 0.2 * v + 0.1 * t + 0.1 * c;
         return new HouseScore(hse, lord, l, q, v, t, c, hs, ps.get(lord).e());
+    }
+
+    /** +1 natural benefic or yogakaraka (always a benefic, Tushar 2026-12-04), -1 otherwise. */
+    double sign(Chart chart, Graha o) {
+        boolean yk = !o.isNode() && p.lordship().lordship(chart, o).has(Lordship.Role.YOGAKARAKA);
+        return yk || p.nature().isBenefic(chart, o) ? 1 : -1;
     }
 
     static double clip(double x) {

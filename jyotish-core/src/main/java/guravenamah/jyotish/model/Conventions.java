@@ -51,6 +51,7 @@ public record Conventions(boolean trueNode, NodeAspects nodeAspects, NodeExaltat
      * {@link #FUNCTIONAL}: judge each hemming planet by its functional nature for the lagna (BPHS ch. 34), so a
      * yogakaraka Saturn does not form papa kartari and a 3rd/6th lord Jupiter does not form shubha kartari.
      * Neutral or mixed lords and the nodes keep their natural nature. Later practice, no verse [Commentary].
+     * Under either setting a yogakaraka counts as a benefic (Tushar, 2026-12-04).
      */
     public enum KartariNature { NATURAL, FUNCTIONAL }
 
