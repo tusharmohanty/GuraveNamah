@@ -11,6 +11,7 @@ import guravenamah.jyotish.calc.RelationshipCalculator;
 import guravenamah.jyotish.calc.ShadbalaCalculator;
 import guravenamah.jyotish.calc.SkyCalculator;
 import guravenamah.jyotish.calc.VargaCalculator;
+import guravenamah.jyotish.calc.VimshottariCalculator;
 import guravenamah.jyotish.calc.impl.ParashariAfflictionCalculator;
 import guravenamah.jyotish.calc.impl.ParashariAspectCalculator;
 import guravenamah.jyotish.calc.impl.ParashariDignityCalculator;
@@ -20,6 +21,7 @@ import guravenamah.jyotish.calc.impl.ParashariNeechaBhangaCalculator;
 import guravenamah.jyotish.calc.impl.ParashariRelationshipCalculator;
 import guravenamah.jyotish.calc.impl.ParashariShadbalaCalculator;
 import guravenamah.jyotish.calc.impl.ParashariVargaCalculator;
+import guravenamah.jyotish.calc.impl.ParashariVimshottariCalculator;
 import guravenamah.jyotish.calc.impl.SwissEphSkyCalculator;
 import guravenamah.jyotish.calc.impl.SwissEphChartBuilder;
 import guravenamah.jyotish.model.Conventions;
@@ -32,7 +34,8 @@ public record Parashari(Conventions conventions, ChartBuilder charts, AspectCalc
                         RelationshipCalculator relationships, DignityCalculator dignity,
                         LordshipCalculator lordship, VargaCalculator vargas, NaturalNatureCalculator nature,
                         NeechaBhangaCalculator neechaBhanga, AfflictionCalculator afflictions,
-                        SkyCalculator sky, ShadbalaCalculator shadbala) {
+                        SkyCalculator sky, ShadbalaCalculator shadbala,
+                        VimshottariCalculator vimshottari) {
 
     public static Parashari create(Conventions c) {
         RelationshipCalculator rel = new ParashariRelationshipCalculator();
@@ -43,7 +46,7 @@ public record Parashari(Conventions conventions, ChartBuilder charts, AspectCalc
         return new Parashari(c, new SwissEphChartBuilder(c), asp, rel, dig, new ParashariLordshipCalculator(),
                 new ParashariVargaCalculator(), nat, new ParashariNeechaBhangaCalculator(c, dig, asp),
                 new ParashariAfflictionCalculator(c, nat, asp, dig), sky,
-                new ParashariShadbalaCalculator(c, rel, nat, sky));
+                new ParashariShadbalaCalculator(c, rel, nat, sky), new ParashariVimshottariCalculator());
     }
 
     /** Project conventions (Lahiri, whole-sign, mean node, ...). */
