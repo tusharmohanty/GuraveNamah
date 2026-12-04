@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>guravenamah</groupId>
+    <artifactId>guravenamah</artifactId>
+    <version>0.1.0</version>
+    <packaging>pom</packaging>
+    <name>GuraveNamah (aggregator)</name>
+    <!-- Build everything: ephemeris-service/native/build.sh first, then `mvn install` here. -->
+    <modules>
+        <module>ephemeris-service</module>
+        <module>jyotish-core</module>
+    </modules>
+</project>

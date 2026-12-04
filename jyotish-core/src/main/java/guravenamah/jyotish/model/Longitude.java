@@ -1,0 +1,54 @@
+package guravenamah.jyotish.model;
+
+/** A sidereal ecliptic longitude, normalised to 0 (inclusive) .. 360 (exclusive) degrees. */
+public record Longitude(double degrees) implements Comparable<Longitude> {
+    public Longitude {
+        degrees = degrees % 360.0;
+        if (degrees < 0) degrees += 360.0;
+    }
+
+    public static Longitude of(Rashi rashi, double degreeInSign) {
+        return new Longitude(rashi.ordinal() * 30.0 + degreeInSign);
+    }
+
+    public static Longitude of(Rashi rashi, int deg, int min, int sec) {
+        return of(rashi, deg + min / 60.0 + sec / 3600.0);
+    }
+
+    public Rashi rashi() {
+        return Rashi.values()[(int) (degrees / 30.0) % 12];
+    }
+
+    public double degreeInSign() {
+        return degrees - rashi().ordinal() * 30.0;
+    }
+
+    public Nakshatra nakshatra() {
+        return Nakshatra.values()[(int) (degrees / Nakshatra.SPAN) % 27];
+    }
+
+    /** 1..4. */
+    public int pada() {
+        return Math.min(4, (int) ((degrees - nakshatra().start()) / (Nakshatra.SPAN / 4)) + 1);
+    }
+
+    public Longitude plus(double deg) {
+        return new Longitude(degrees + deg);
+    }
+
+    /** Forward arc from this longitude to {@code other}, 0..360. */
+    public double arcTo(Longitude other) {
+        return new Longitude(other.degrees - degrees).degrees;
+    }
+
+    @Override
+    public int compareTo(Longitude o) {
+        return Double.compare(degrees, o.degrees);
+    }
+
+    @Override
+    public String toString() {
+        long total = Math.round(degreeInSign() * 3600);
+        return String.format("%s %d°%02d'%02d\"", rashi(), total / 3600, (total % 3600) / 60, total % 60);
+    }
+}
