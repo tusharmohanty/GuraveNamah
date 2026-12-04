@@ -16,8 +16,20 @@ public final class Chart {
     private final Longitude lagna;
     private final Map<Graha, GrahaPosition> positions;
     private final List<Bhava> bhavas;
+    private final double julianDayUt;
+    private final Longitude mc;
 
+    /** Chart from known longitudes only (book charts, tests): no time or MC, so time-based strengths are unavailable. */
     public Chart(BirthData birthData, double ayanamsa, Longitude lagna, Map<Graha, GrahaPosition> positions) {
+        this(birthData, ayanamsa, lagna, positions, Double.NaN, null);
+    }
+
+    /**
+     * @param julianDayUt moment of the chart (UT), needed for kala bala and other time-based rules
+     * @param mc          sidereal midheaven (10th cusp), needed for dig bala
+     */
+    public Chart(BirthData birthData, double ayanamsa, Longitude lagna, Map<Graha, GrahaPosition> positions,
+                 double julianDayUt, Longitude mc) {
         if (positions.size() != Graha.values().length) {
             throw new IllegalArgumentException("all nine grahas are required, got " + positions.keySet());
         }
@@ -33,6 +45,18 @@ public final class Chart {
             bs.add(new Bhava(h, r, occ));
         }
         this.bhavas = List.copyOf(bs);
+        this.julianDayUt = julianDayUt;
+        this.mc = mc;
+    }
+
+    /** NaN when the chart was built from longitudes alone. */
+    public double julianDayUt() {
+        return julianDayUt;
+    }
+
+    /** Sidereal midheaven, or null when unknown. */
+    public Longitude mc() {
+        return mc;
     }
 
     public BirthData birthData() {

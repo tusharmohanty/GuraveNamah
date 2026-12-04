@@ -32,6 +32,7 @@ public final class SwissEphChartBuilder implements ChartBuilder {
             Graha g = Graha.valueOf(body.name().toUpperCase());
             pos.put(g, new GrahaPosition(g, new Longitude(body.longitude()), body.speed(), body.latitude()));
         }
-        return new Chart(b, raw.ayanamsa(), new Longitude(raw.lagna().longitude()), pos);
+        return new Chart(b, raw.ayanamsa(), new Longitude(raw.lagna().longitude()), pos, raw.julianDayUt(),
+                new Longitude(raw.mc()));
     }
 }

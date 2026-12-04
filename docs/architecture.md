@@ -132,6 +132,24 @@ classDiagram
 | Natural benefic/malefic (bright Moon, Mercury by company) | `ParashariNaturalNatureCalculator` | BPHS 34.8–10, ch. 3 |
 | Neecha bhanga NB1–NB6, flags NB7–NB9 | `ParashariNeechaBhangaCalculator` | Phaladeepika 7.26–30 |
 | Combustion, kartari, marana karaka sthana, kendradhipati dosha, grahana dosha (Sun or Moon with Rahu or Ketu; same sign by default, degree orb via `Conventions.grahanaOrb`), retrograde | `ParashariAfflictionCalculator` | BPHS 7.28–29, 80.42, 34.2–10; Jataka Parijata 17.34–36; grahana is a later-text condition, not a named BPHS dosha [VARIANT] |
+| Sky facts: sunrise, sunset, local noon, declinations, mean longitudes | `SwissEphSkyCalculator` → `Sky` | Swiss Ephemeris (upper limb, refraction); Meeus table 31.A |
+| Shadbala: sthana (uccha, saptavargaja, ojayugma, kendradi, drekkana), dig, kala (nathonnata, paksha, tribhaga, abda, masa, vara, hora, ayana, yuddha), chesta, naisargika, drik; ratio to the required minimum | `ParashariShadbalaCalculator` | BPHS ch. 27 with Santhanam's notes; sphuta drishti from ch. 26 (`SphutaDrishtiRules`) |
+
+### Shadbala choices
+
+BPHS leaves these open; each is marked [VARIANT] in the code.
+
+* Sun's chesta bala is its ayana bala, the Moon's is its paksha bala, both undoubled.
+* Drik bala: a quarter of (benefic minus malefic sphuta drishti), with Jupiter's and benefic Mercury's drishti
+  counted in full (Raman). Sphuta drishti is capped at 60.
+* Yuddha: Mars to Saturn within 1°. The planet with the higher total wins, and the difference moves from loser to victor.
+* Saptavargaja: an exalted planet in a varga is scored by its relationship with the sign lord. Moolatrikona counts only in D1.
+* Abda, masa and vara lords come from Santhanam's ahargana (A = 65295 on 1 June 1984). The Vedic day runs
+  sunrise to sunrise. Horas are equal hours from sunrise.
+
+Checked against Santhanam: the uccha example (Sun Pisces 12°15′ → 50.75; the book prints 50.25), and the
+1 June 1984 year, month and day lords (Jupiter, Venus, Venus). The New Delhi Adhana chart (17 Feb 1984) gives sunrise
+1.4 minutes and sunset 3.2 minutes from the book's figures.
 
 ## Next layers
 
@@ -139,7 +157,7 @@ Each gets its own package, interface and Parashari implementation, following the
 Strength Model:
 
 * `calc` additions: `SphutaDrishtiCalculator` (degree-based aspects), `CharaKarakaCalculator`
-* `strength`: `ShadbalaCalculator`, `AshtakavargaCalculator`, `VimshopakaCalculator`
+* `strength`: `AshtakavargaCalculator`, `VimshopakaCalculator`
 * `dasha`: `VimshottariCalculator`
 * `scoring`: the five-layer planet and house model
 * REST: an `/analysis` endpoint that returns the chart with these layers attached
