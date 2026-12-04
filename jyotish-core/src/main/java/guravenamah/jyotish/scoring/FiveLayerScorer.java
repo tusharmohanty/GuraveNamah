@@ -14,6 +14,7 @@ import guravenamah.jyotish.model.NeechaBhanga;
 import guravenamah.jyotish.model.Rashi;
 import guravenamah.jyotish.model.Shadbala;
 import guravenamah.jyotish.model.Varga;
+import guravenamah.jyotish.model.Yogas;
 import guravenamah.jyotish.rules.DignityRules;
 import guravenamah.jyotish.rules.FunctionalNatureRules;
 import guravenamah.jyotish.rules.ShadbalaRules;
@@ -36,6 +37,12 @@ public final class FiveLayerScorer implements ChartScorer {
     static final Graha[] HOUSE_KARAKA = {Graha.SUN, Graha.JUPITER, Graha.MARS, Graha.MOON, Graha.JUPITER, Graha.MARS,
             Graha.VENUS, Graha.SATURN, Graha.JUPITER, Graha.MERCURY, Graha.JUPITER, Graha.SATURN};
 
+    /**
+     * Vargottama lifts positional strength by this much, capped at 1 [Invented]. The D9 relationship is already in
+     * saptavargaja points, but vargottama is read as strength whatever the sign, so a small extra is given.
+     */
+    static final double VARGOTTAMA_BONUS = 0.1;
+
     private final Parashari p;
 
     public FiveLayerScorer(Parashari p) {
@@ -46,10 +53,12 @@ public final class FiveLayerScorer implements ChartScorer {
     public ChartScore score(Chart chart) {
         Map<Graha, Shadbala> sb = p.shadbala().shadbala(chart);
         Ashtakavarga av = p.ashtakavarga().ashtakavarga(chart);
+        Yogas yogas = p.yogas().yogas(chart);
 
         // Layers 1-2 for the seven, then the nodes from their dispositors.
         Map<Graha, double[]> nnPs = new EnumMap<>(Graha.class);
-        for (Graha g : Graha.SEVEN) nnPs.put(g, new double[]{inner(chart, g, sb.get(g)), positional(chart, g, sb.get(g), av)});
+        for (Graha g : Graha.SEVEN) nnPs.put(g, new double[]{inner(chart, g, sb.get(g)),
+                Math.min(1, positional(chart, g, sb.get(g), av) + (yogas.isVargottama(g) ? VARGOTTAMA_BONUS : 0))});
         for (Graha g : new Graha[]{Graha.RAHU, Graha.KETU}) nnPs.put(g, nnPs.get(chart.position(g).rashi().lord()));
         Map<Graha, Double> k = new EnumMap<>(Graha.class);
         nnPs.forEach((g, v) -> k.put(g, 0.5 * v[0] + 0.5 * v[1]));
@@ -58,11 +67,11 @@ public final class FiveLayerScorer implements ChartScorer {
         for (Graha g : Graha.values()) f.put(g, functional(chart, g));
 
         Map<Graha, PlanetScore> planets = new EnumMap<>(Graha.class);
-        for (Graha g : Graha.values()) planets.put(g, planet(chart, g, nnPs.get(g), k, f, sb));
+        for (Graha g : Graha.values()) planets.put(g, planet(chart, g, nnPs.get(g), k, f, sb, yogas));
 
         List<HouseScore> houses = new ArrayList<>();
         for (int h = 1; h <= 12; h++) houses.add(house(chart, h, planets, av));
-        return new ChartScore(planets, List.copyOf(houses));
+        return new ChartScore(planets, List.copyOf(houses), yogas);
     }
 
     // ---- Layer 1 ----
@@ -105,7 +114,7 @@ public final class FiveLayerScorer implements ChartScorer {
     // ---- Layers 3-4 ----
 
     private PlanetScore planet(Chart chart, Graha g, double[] nnPs, Map<Graha, Double> k, Map<Graha, Double> f,
-                               Map<Graha, Shadbala> sb) {
+                               Map<Graha, Shadbala> sb, Yogas yogas) {
         Afflictions af = p.afflictions().afflictions(chart, g);
         Rashi sign = chart.position(g).rashi();
         Graha starLord = chart.position(g).longitude().nakshatra().lord();
@@ -146,7 +155,9 @@ public final class FiveLayerScorer implements ChartScorer {
         double fNl = f.get(starLord);
         double o = 0.6 * fg + 0.2 * h + 0.2 * fNl;
         double r = e * clip(o + 0.25 * i);
-        return new PlanetScore(g, nnPs[0], nnPs[1], kk, c, d, n, gTerm, mks, gr, sc, e, kt, phi, i, fg, h, fNl, o, r);
+        var yoga = yogas.formed().stream().filter(y -> y.graha() == g).findFirst().map(Yogas.Mahapurusha::name).orElse(null);
+        return new PlanetScore(g, nnPs[0], nnPs[1], kk, c, d, n, gTerm, mks, gr, sc, e, kt, phi, i, fg, h, fNl,
+                o, r, yogas.isVargottama(g), yoga);
     }
 
     /** h: +1 kendra or trikona, -1 in 6/8/12 (+1 there for a negative-f planet, viparita reading), else 0. */
@@ -224,6 +235,7 @@ public final class FiveLayerScorer implements ChartScorer {
             q += (p.nature().isBenefic(chart, o) ? 1 : -1) * ps.get(o).e();
         }
         for (Aspect a : p.aspects().aspectsOnHouse(chart, hse)) {
+            if (!a.isFull()) continue;   // full aspects only (Tushar, 2026-12-04): partial ones saturated q
             q += (p.nature().isBenefic(chart, a.from()) ? 1 : -1) * ps.get(a.from()).e() * a.strength();
         }
         q = clip(q);
@@ -232,7 +244,7 @@ public final class FiveLayerScorer implements ChartScorer {
         double t = kar.shubha() && !kar.papa() ? 1 : kar.papa() && !kar.shubha() ? -1 : 0;
         double c = clip(2 * ps.get(HOUSE_KARAKA[hse - 1]).e() - 1);   // E can reach 1.25
         double hs = 0.35 * l + 0.25 * q + 0.2 * v + 0.1 * t + 0.1 * c;
-        return new HouseScore(hse, lord, l, q, v, t, c, hs);
+        return new HouseScore(hse, lord, l, q, v, t, c, hs, ps.get(lord).e());
     }
 
     static double clip(double x) {

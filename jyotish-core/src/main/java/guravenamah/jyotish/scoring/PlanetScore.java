@@ -1,6 +1,7 @@
 package guravenamah.jyotish.scoring;
 
 import guravenamah.jyotish.model.Graha;
+import guravenamah.jyotish.model.Yogas.MahapurushaName;
 
 /**
  * One planet through layers 1-4 of the Planet Strength Model. Names follow the model doc.
@@ -24,8 +25,12 @@ import guravenamah.jyotish.model.Graha;
  * @param fNl  nakshatra lord's functional score
  * @param o    0.6 f + 0.2 h + 0.2 fNl
  * @param r    net result, e * clip(o + 0.25 i)
+ * @param vargottama   navamsa sign = rasi sign; ps includes a +0.1 bonus for it [Invented]
+ * @param mahapurusha  the Pancha Mahapurusha yoga this planet forms (BPHS 75.1-2), or null. Recorded, not scored:
+ *                     its conditions (own or exaltation sign, kendra) already raise nn, ps and h
  */
 public record PlanetScore(Graha graha, double nn, double ps, double k, double c, double d, double n, double g,
                           double mks, double gr, double sc, double e, double kt, double phi, double i, double f,
-                          double h, double fNl, double o, double r) {
+                          double h, double fNl, double o, double r,
+                          boolean vargottama, MahapurushaName mahapurusha) {
 }

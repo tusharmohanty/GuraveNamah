@@ -6,6 +6,7 @@ import guravenamah.jyotish.model.BirthData;
 import guravenamah.jyotish.model.Chart;
 import guravenamah.jyotish.model.Graha;
 import guravenamah.jyotish.model.Rashi;
+import guravenamah.jyotish.model.Yogas;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -73,5 +74,38 @@ class FiveLayerScorerTest {
                     h.t(), h.c(), h.hs());
             assertTrue(Math.abs(h.hs()) <= 1.25, "house " + h.house());
         }
+    }
+
+    /** A public moment with Libra rising and Jupiter exalted in Cancer, the 10th: Hamsa, with Jupiter as 3rd/6th lord. */
+    static Chart libraWithExaltedJupiter() {
+        for (int m = 0; m < 24 * 60; m += 10) {
+            Chart c = P.charts().build(new BirthData("Libra test", LocalDate.of(2014, 8, 15), LocalTime.of(m / 60, m % 60),
+                    "Asia/Kolkata", 28.61, 77.21, "Delhi"));
+            if (c.lagnaRashi() == Rashi.LIBRA && c.lagna().degreeInSign() > 5 && c.lagna().degreeInSign() < 25) return c;
+        }
+        throw new IllegalStateException("no Libra lagna");
+    }
+
+    @Test
+    void exaltedFunctionalMaleficDeliversStrongly() {
+        Chart c = libraWithExaltedJupiter();
+        assertEquals(Rashi.CANCER, c.position(JUPITER).rashi());
+        ChartScore s = S.score(c);
+        PlanetScore j = s.planets().get(JUPITER);
+        assertEquals(-0.75, j.f());
+        assertEquals(Yogas.MahapurushaName.HAMSA, j.mahapurusha());
+        // Strong capacity, negative direction for the native.
+        assertTrue(j.e() > 0.5, "E " + j.e());
+        assertTrue(j.r() < 0, "R " + j.r());
+        // The 6th house: its lord's capacity shows as strength, separate from hs.
+        HouseScore sixth = s.house(6);
+        assertEquals(JUPITER, sixth.lord());
+        assertEquals(j.e(), sixth.strength());
+        // Q counts occupants and full aspects only.
+        double q = 0;
+        for (Graha o : c.bhava(6).occupants()) if (o != JUPITER) q += (P.nature().isBenefic(c, o) ? 1 : -1) * s.planets().get(o).e();
+        for (var a : P.aspects().aspectsOnHouse(c, 6)) if (a.isFull()) q += (P.nature().isBenefic(c, a.from()) ? 1 : -1) * s.planets().get(a.from()).e();
+        assertEquals(FiveLayerScorer.clip(q), sixth.q(), 1e-12);
+        System.out.printf("Jupiter for Libra: E %.2f R %.2f; house 6 hs %.2f strength %.2f%n", j.e(), j.r(), sixth.hs(), sixth.strength());
     }
 }
