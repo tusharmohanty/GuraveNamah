@@ -81,24 +81,27 @@ public final class ParashariShadbalaCalculator implements ShadbalaCalculator {
     }
 
     double saptavargaja(Chart chart, Graha g) {
+        double sum = 0;
+        for (Varga v : SAPTAVARGA) sum += vargaPoints(relationships, chart, g, v);
+        return sum;
+    }
+
+    /** Saptavargaja points earned in one varga (27.2-4): moolatrikona (D1 only) 45, own 30, then by friendship. */
+    public static double vargaPoints(RelationshipCalculator relationships, Chart chart, Graha g, Varga v) {
         Longitude lon = chart.position(g).longitude();
         DignityRules.Moolatrikona mt = DignityRules.moolatrikona(g);
-        double sum = 0;
-        for (Varga v : SAPTAVARGA) {
-            Rashi s = ParashariVargaCalculator.sign(lon, v);
-            Dignity d;
-            if (v == Varga.D1 && mt != null && mt.contains(s, lon.degreeInSign())) d = Dignity.MOOLATRIKONA;
-            else if (s.lord() == g) d = Dignity.OWN_SIGN;
-            else d = switch (relationships.compound(chart, g, s.lord())) {
-                case GREAT_FRIEND -> Dignity.GREAT_FRIEND;
-                case FRIEND -> Dignity.FRIEND;
-                case NEUTRAL -> Dignity.NEUTRAL;
-                case ENEMY -> Dignity.ENEMY;
-                case GREAT_ENEMY -> Dignity.GREAT_ENEMY;
-            };
-            sum += ShadbalaRules.saptavargajaPoints(d);
-        }
-        return sum;
+        Rashi s = ParashariVargaCalculator.sign(lon, v);
+        Dignity d;
+        if (v == Varga.D1 && mt != null && mt.contains(s, lon.degreeInSign())) d = Dignity.MOOLATRIKONA;
+        else if (s.lord() == g) d = Dignity.OWN_SIGN;
+        else d = switch (relationships.compound(chart, g, s.lord())) {
+            case GREAT_FRIEND -> Dignity.GREAT_FRIEND;
+            case FRIEND -> Dignity.FRIEND;
+            case NEUTRAL -> Dignity.NEUTRAL;
+            case ENEMY -> Dignity.ENEMY;
+            case GREAT_ENEMY -> Dignity.GREAT_ENEMY;
+        };
+        return ShadbalaRules.saptavargajaPoints(d);
     }
 
     /** 27.5: Moon and Venus in even signs and navamsas, the rest in odd; 15 for each. */

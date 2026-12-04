@@ -138,6 +138,7 @@ classDiagram
 | Ashtakavarga: BAV for the seven grahas, SAV, trikona and ekadhipatya shodhana, rasi/graha/shodhya pinda | `ParashariAshtakavargaCalculator` | BPHS ch. 66–69 (rulebook "Ashtakavarga"); both-empty-unequal pair takes the smaller [VARIANT] |
 | Chara karakas (blended: 8 candidates with Rahu reversed, 8 BPHS roles, tie merges Matru and Putra, fixed-karaka fallback) and karakamsa | `BlendedCharaKarakaCalculator` | BPHS ch. 32–33, Jaimini 1.1.11–19; the blend is Tushar's convention |
 | Vimshottari dasha: balance at birth, mahadashas, antardashas, pratyantardashas, running period at any date | `ParashariVimshottariCalculator` | BPHS ch. 46 vv. 12–16; dasha year = 365.25 days [VARIANT] |
+| Planet Strength Model, five layers: Nn, Ps, K; c, Sc, E; kt, φ, I; f, h, O, R per planet, and L, Q, V, T, C, Hs per house | `scoring.FiveLayerScorer` | Model doc v2; every weight and reference is [Invented] until calibrated |
 
 ### Shadbala choices
 
@@ -163,5 +164,4 @@ Strength Model:
 * `calc` additions: `SphutaDrishtiCalculator` (degree-based aspects)
 * `strength`: `VimshopakaCalculator`
 * `yoga`: Moon yogas sunapha, anapha, durudhara and kemadruma (BPHS ch. 37), then the other named yogas
-* `scoring`: the five-layer planet and house model
 * REST: an `/analysis` endpoint that returns the chart with these layers attached
