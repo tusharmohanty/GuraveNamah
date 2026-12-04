@@ -75,7 +75,7 @@ class AfflictionTest {
         assertFalse(p.afflictions().kartariOnHouse(c, 1).shubha());
         // Strict reading needs the 2nd-house malefic retrograde: Mars here is direct.
         Parashari strict = Parashari.create(new Conventions(false, Conventions.NodeAspects.SEVENTH_ONLY,
-                Conventions.NodeExaltation.TAURUS_SCORPIO, Conventions.BrightMoon.SHUKLA_PAKSHA, true));
+                Conventions.NodeExaltation.TAURUS_SCORPIO, Conventions.BrightMoon.SHUKLA_PAKSHA, true, Conventions.GRAHANA_SAME_SIGN));
         assertFalse(strict.afflictions().kartariOnHouse(c, 1).papa());
     }
 
@@ -102,5 +102,33 @@ class AfflictionTest {
                 .put(MERCURY, Rashi.LEO, 5).put(SATURN, Rashi.LEO, 6).chart();
         assertTrue(p.nature().isBenefic(c, MOON));
         assertTrue(p.nature().isMalefic(c, MERCURY));
+    }
+
+    @Test
+    void grahanaDosha() {
+        // Sun in Leo 25° with Rahu in Leo 2° (23° apart, same sign). Moon in Taurus, no node there.
+        Chart c = Charts.lagna(Rashi.ARIES, 1)
+                .put(SUN, Rashi.LEO, 25)
+                .put(MOON, Rashi.TAURUS, 10)
+                .put(RAHU, Rashi.LEO, 2, -0.05)
+                .put(KETU, Rashi.AQUARIUS, 2, -0.05)
+                .put(MARS, Rashi.ARIES, 5)
+                .chart();
+        Afflictions.Grahana sun = p.afflictions().afflictions(c, SUN).grahana();
+        assertEquals(RAHU, sun.node());
+        assertTrue(sun.sameSign());
+        assertTrue(sun.present());                 // project default: same sign
+        assertEquals(23, sun.distance(), 1e-9);
+        Afflictions.Grahana moon = p.afflictions().afflictions(c, MOON).grahana();
+        assertFalse(moon.present());                // Moon in Taurus: no node there
+        assertEquals(RAHU, moon.node());            // nearer node: Rahu 82° away, Ketu 98°
+        assertEquals(82, moon.distance(), 1e-9);
+        assertSame(Afflictions.Grahana.NOT_APPLICABLE, p.afflictions().afflictions(c, MARS).grahana());
+
+        // Degree orb instead: 10° catches neither; 25° catches the Sun across 23°.
+        Parashari tight = Parashari.create(Conventions.PROJECT.withGrahanaOrb(10));
+        assertFalse(tight.afflictions().afflictions(c, SUN).grahana().present());
+        Parashari wide = Parashari.create(Conventions.PROJECT.withGrahanaOrb(25));
+        assertTrue(wide.afflictions().afflictions(c, SUN).grahana().present());
     }
 }

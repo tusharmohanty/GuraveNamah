@@ -131,7 +131,7 @@ classDiagram
 | All 16 vargas (D1–D60, D30 unequal) | `ParashariVargaCalculator` | BPHS ch. 6 |
 | Natural benefic/malefic (bright Moon, Mercury by company) | `ParashariNaturalNatureCalculator` | BPHS 34.8–10, ch. 3 |
 | Neecha bhanga NB1–NB6, flags NB7–NB9 | `ParashariNeechaBhangaCalculator` | Phaladeepika 7.26–30 |
-| Combustion, kartari, marana karaka sthana, kendradhipati dosha, retrograde | `ParashariAfflictionCalculator` | BPHS 7.28–29, 80.42, 34.2–10; Jataka Parijata 17.34–36 |
+| Combustion, kartari, marana karaka sthana, kendradhipati dosha, grahana dosha (Sun or Moon with Rahu or Ketu; same sign by default, degree orb via `Conventions.grahanaOrb`), retrograde | `ParashariAfflictionCalculator` | BPHS 7.28–29, 80.42, 34.2–10; Jataka Parijata 17.34–36; grahana is a later-text condition, not a named BPHS dosha [VARIANT] |
 
 ## Next layers
 

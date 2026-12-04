@@ -6,6 +6,7 @@ import guravenamah.jyotish.calc.DignityCalculator;
 import guravenamah.jyotish.calc.NaturalNatureCalculator;
 import guravenamah.jyotish.model.Afflictions;
 import guravenamah.jyotish.model.Afflictions.Combustion;
+import guravenamah.jyotish.model.Afflictions.Grahana;
 import guravenamah.jyotish.model.Afflictions.KendradhipatiDosha;
 import guravenamah.jyotish.model.Afflictions.Kartari;
 import guravenamah.jyotish.model.Afflictions.MaranaKarakaSthana;
@@ -36,7 +37,7 @@ public final class ParashariAfflictionCalculator implements AfflictionCalculator
     public Afflictions afflictions(Chart chart, Graha g) {
         GrahaPosition p = chart.position(g);
         return new Afflictions(g, combustion(chart, g), kartariOnHouse(chart, chart.houseOf(g)),
-                mks(chart, g), kendradhipati(chart, g), p.retrograde());
+                mks(chart, g), kendradhipati(chart, g), grahana(chart, g), p.retrograde());
     }
 
     Combustion combustion(Chart chart, Graha g) {
@@ -78,6 +79,31 @@ public final class ParashariAfflictionCalculator implements AfflictionCalculator
         Dignity d = dignity.dignity(chart, g);
         boolean badSign = d == Dignity.ENEMY || d == Dignity.GREAT_ENEMY || d == Dignity.DEBILITATED;
         return new MaranaKarakaSthana(house, true, maleficJoin || maleficAspect || badSign);
+    }
+
+    Grahana grahana(Chart chart, Graha g) {
+        if (g != Graha.SUN && g != Graha.MOON) return Grahana.NOT_APPLICABLE;
+        GrahaPosition p = chart.position(g);
+        Graha nearest = null;
+        double best = Double.NaN;
+        boolean sameSign = false;
+        for (Graha node : new Graha[]{Graha.RAHU, Graha.KETU}) {
+            GrahaPosition n = chart.position(node);
+            if (n == null) continue;
+            double arc = p.longitude().arcTo(n.longitude());
+            double d = Math.min(arc, 360 - arc);
+            boolean same = n.longitude().rashi() == p.longitude().rashi();
+            // A node in the same sign wins; otherwise the nearer node (the two are 180° apart).
+            if (nearest == null || same || (!sameSign && d < best)) {
+                nearest = node;
+                best = d;
+                sameSign = same;
+            }
+        }
+        if (nearest == null) return Grahana.NOT_APPLICABLE;
+        double orb = conventions.grahanaOrb();
+        boolean present = orb <= 0 ? sameSign : best <= orb;
+        return new Grahana(nearest, best, sameSign, present);
     }
 
     KendradhipatiDosha kendradhipati(Chart chart, Graha g) {
