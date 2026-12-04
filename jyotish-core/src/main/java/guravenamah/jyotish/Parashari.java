@@ -1,6 +1,7 @@
 package guravenamah.jyotish;
 
 import guravenamah.jyotish.calc.AfflictionCalculator;
+import guravenamah.jyotish.calc.AshtakavargaCalculator;
 import guravenamah.jyotish.calc.AspectCalculator;
 import guravenamah.jyotish.calc.CharaKarakaCalculator;
 import guravenamah.jyotish.calc.ChartBuilder;
@@ -15,6 +16,7 @@ import guravenamah.jyotish.calc.VargaCalculator;
 import guravenamah.jyotish.calc.VimshottariCalculator;
 import guravenamah.jyotish.calc.impl.BlendedCharaKarakaCalculator;
 import guravenamah.jyotish.calc.impl.ParashariAfflictionCalculator;
+import guravenamah.jyotish.calc.impl.ParashariAshtakavargaCalculator;
 import guravenamah.jyotish.calc.impl.ParashariAspectCalculator;
 import guravenamah.jyotish.calc.impl.ParashariDignityCalculator;
 import guravenamah.jyotish.calc.impl.ParashariLordshipCalculator;
@@ -37,7 +39,8 @@ public record Parashari(Conventions conventions, ChartBuilder charts, AspectCalc
                         LordshipCalculator lordship, VargaCalculator vargas, NaturalNatureCalculator nature,
                         NeechaBhangaCalculator neechaBhanga, AfflictionCalculator afflictions,
                         SkyCalculator sky, ShadbalaCalculator shadbala,
-                        CharaKarakaCalculator charaKarakas, VimshottariCalculator vimshottari) {
+                        AshtakavargaCalculator ashtakavarga, CharaKarakaCalculator charaKarakas,
+                        VimshottariCalculator vimshottari) {
 
     public static Parashari create(Conventions c) {
         RelationshipCalculator rel = new ParashariRelationshipCalculator();
@@ -48,8 +51,8 @@ public record Parashari(Conventions conventions, ChartBuilder charts, AspectCalc
         return new Parashari(c, new SwissEphChartBuilder(c), asp, rel, dig, new ParashariLordshipCalculator(),
                 new ParashariVargaCalculator(), nat, new ParashariNeechaBhangaCalculator(c, dig, asp),
                 new ParashariAfflictionCalculator(c, nat, asp, dig), sky,
-                new ParashariShadbalaCalculator(c, rel, nat, sky), new BlendedCharaKarakaCalculator(),
-                new ParashariVimshottariCalculator());
+                new ParashariShadbalaCalculator(c, rel, nat, sky), new ParashariAshtakavargaCalculator(),
+                new BlendedCharaKarakaCalculator(), new ParashariVimshottariCalculator());
     }
 
     /** Project conventions (Lahiri, whole-sign, mean node, ...). */
