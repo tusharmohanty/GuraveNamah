@@ -12,13 +12,13 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /** Test helpers: charts from fixed longitudes (no ephemeris), and native-library loading. */
-final class Charts {
+public final class Charts {
     private static boolean nativeLoaded;
 
     private Charts() {
     }
 
-    static synchronized void loadNative() {
+    public static synchronized void loadNative() {
         if (!nativeLoaded) {
             SwissEph.init(Path.of(System.getProperty("swe.lib")), Path.of(System.getProperty("swe.ephe")));
             nativeLoaded = true;
@@ -26,7 +26,7 @@ final class Charts {
     }
 
     /** Builder: lagna plus any grahas; grahas not set are parked at 1° of the 12th house. */
-    static final class Fixed {
+    public static final class Fixed {
         private final Longitude lagna;
         private final Map<Graha, GrahaPosition> pos = new EnumMap<>(Graha.class);
 
@@ -35,21 +35,21 @@ final class Charts {
             for (Graha g : Graha.values()) put(g, lagna.plus(12), 1, g.isNode() ? -0.05 : 1);
         }
 
-        Fixed put(Graha g, Rashi r, double deg) {
+        public Fixed put(Graha g, Rashi r, double deg) {
             return put(g, r, deg, g.isNode() ? -0.05 : 1);
         }
 
-        Fixed put(Graha g, Rashi r, double deg, double speed) {
+        public Fixed put(Graha g, Rashi r, double deg, double speed) {
             pos.put(g, new GrahaPosition(g, Longitude.of(r, deg), speed, 0));
             return this;
         }
 
-        Chart chart() {
+        public Chart chart() {
             return new Chart(null, 0, lagna, pos);
         }
     }
 
-    static Fixed lagna(Rashi r, double deg) {
+    public static Fixed lagna(Rashi r, double deg) {
         return new Fixed(r, deg);
     }
 }
