@@ -16,8 +16,18 @@ public record Afflictions(Graha graha, Combustion combustion, Kartari kartari, M
     public record Combustion(double distance, double orb, boolean combust, double rayFactor) {
     }
 
-    /** Hemming by the 2nd and 12th from the graha's house. A graha can be hemmed both ways. */
-    public record Kartari(boolean papa, boolean shubha) {
+    /**
+     * Hemming by the 12th and 2nd from the graha's house. A graha can be hemmed both ways.
+     *
+     * @param papa        malefics on both sides (full papa kartari)
+     * @param shubha      benefics on both sides (full shubha kartari)
+     * @param papaSides   how many of the two sides hold a malefic, 0..2; 1 is a partial kartari [Commentary]
+     * @param shubhaSides how many of the two sides hold a benefic, 0..2
+     */
+    public record Kartari(boolean papa, boolean shubha, int papaSides, int shubhaSides) {
+        public boolean partialPapa() {
+            return papaSides == 1;
+        }
     }
 
     /**

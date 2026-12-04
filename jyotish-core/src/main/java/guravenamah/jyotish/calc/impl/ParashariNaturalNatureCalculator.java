@@ -7,7 +7,9 @@ import guravenamah.jyotish.model.Graha;
 
 /**
  * BPHS 34.8-10 and ch. 3: Jupiter and Venus benefic; Sun, Mars, Saturn malefic; Rahu and Ketu malefic.
- * The Moon follows {@link Conventions#brightMoon()}. Mercury is benefic unless the grahas in its sign
+ * The Moon follows {@link Conventions#brightMoon()}. This only decides whether the Moon helps or harms what it
+ * touches (aspects, kartari, Mercury's company, drik bala); the Moon's own strength from its phase is counted
+ * once, in paksha bala. Mercury is benefic unless the grahas in its sign
  * include more malefics than benefics (rulebook: "benefic alone or with benefics; malefic with malefics";
  * a tie counts as benefic).
  */
@@ -32,6 +34,7 @@ public final class ParashariNaturalNatureCalculator implements NaturalNatureCalc
         double elong = chart.position(Graha.SUN).longitude().arcTo(chart.position(Graha.MOON).longitude());
         return switch (conventions.brightMoon()) {
             case SHUKLA_PAKSHA -> elong > 0 && elong < 180;
+            case ASHTAMI_TO_ASHTAMI -> elong >= 90 && elong <= 270;
             case MORE_THAN_72_DEG_FROM_SUN -> Math.min(elong, 360 - elong) > 72;
         };
     }
