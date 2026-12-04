@@ -16,6 +16,7 @@ import guravenamah.jyotish.model.Conventions;
 import guravenamah.jyotish.model.Dignity;
 import guravenamah.jyotish.model.Graha;
 import guravenamah.jyotish.model.GrahaPosition;
+import guravenamah.jyotish.model.Lordship;
 import guravenamah.jyotish.model.Lordship.FunctionalNature;
 import guravenamah.jyotish.rules.AfflictionRules;
 
@@ -80,13 +81,20 @@ public final class ParashariAfflictionCalculator implements AfflictionCalculator
 
     /** Malefic for kartari: natural by default, or functional by lagna ({@link Conventions.KartariNature}). */
     boolean papa(Chart chart, Graha o) {
+        if (yogakaraka(chart, o)) return false;
         FunctionalNature f = functional(chart, o);
         return f != null ? f == FunctionalNature.MALEFIC : nature.isMalefic(chart, o);
     }
 
     boolean shubha(Chart chart, Graha o) {
+        if (yogakaraka(chart, o)) return true;
         FunctionalNature f = functional(chart, o);
         return f != null ? f == FunctionalNature.BENEFIC : nature.isBenefic(chart, o);
+    }
+
+    /** A yogakaraka always counts as a benefic (Tushar, 2026-12-04), whatever its natural nature. */
+    boolean yogakaraka(Chart chart, Graha o) {
+        return !o.isNode() && lordship.lordship(chart, o).has(Lordship.Role.YOGAKARAKA);
     }
 
     /** The functional verdict when the convention asks for it and it is clear-cut; null means use natural nature. */
@@ -100,9 +108,9 @@ public final class ParashariAfflictionCalculator implements AfflictionCalculator
         int house = AfflictionRules.maranaKarakaSthana(g);
         boolean in = chart.houseOf(g) == house;
         if (!in) return new MaranaKarakaSthana(house, false, false);
-        boolean maleficJoin = chart.bhava(house).occupants().stream().anyMatch(o -> o != g && nature.isMalefic(chart, o));
+        boolean maleficJoin = chart.bhava(house).occupants().stream().anyMatch(o -> o != g && !yogakaraka(chart, o) && nature.isMalefic(chart, o));
         boolean maleficAspect = aspects.aspectsOnHouse(chart, house).stream()
-                .anyMatch(a -> a.isFull() && a.from() != g && nature.isMalefic(chart, a.from()));
+                .anyMatch(a -> a.isFull() && a.from() != g && !yogakaraka(chart, a.from()) && nature.isMalefic(chart, a.from()));
         Dignity d = dignity.dignity(chart, g);
         boolean badSign = d == Dignity.ENEMY || d == Dignity.GREAT_ENEMY || d == Dignity.DEBILITATED;
         return new MaranaKarakaSthana(house, true, maleficJoin || maleficAspect || badSign);

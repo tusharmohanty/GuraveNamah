@@ -30,6 +30,8 @@ class FiveLayerScorerTest {
         // Taurus lagna (model doc's worked example): Saturn yogakaraka +1, Jupiter malefic -0.75 (BPHS 34.23-24).
         Chart taurus = Charts.lagna(Rashi.TAURUS, 15).chart();
         assertEquals(1.0, S.functional(taurus, SATURN));
+        assertEquals(1.0, S.sign(taurus, SATURN));    // yogakaraka counts as a benefic in Q
+        assertEquals(-1.0, S.sign(taurus, MARS));
         assertEquals(-0.75, S.functional(taurus, JUPITER));
         // Aries lagna, Moon (4th lord) is not named in the Aries verses: kendradhipati by grade if benefic.
         Chart aries = Charts.lagna(Rashi.ARIES, 1).put(SUN, Rashi.ARIES, 1).put(MOON, Rashi.LIBRA, 1).chart();
@@ -101,11 +103,12 @@ class FiveLayerScorerTest {
         HouseScore sixth = s.house(6);
         assertEquals(JUPITER, sixth.lord());
         assertEquals(j.e(), sixth.strength());
-        // Q counts occupants and full aspects only.
+        // Q averages occupants and full aspects only.
         double q = 0;
-        for (Graha o : c.bhava(6).occupants()) if (o != JUPITER) q += (P.nature().isBenefic(c, o) ? 1 : -1) * s.planets().get(o).e();
-        for (var a : P.aspects().aspectsOnHouse(c, 6)) if (a.isFull()) q += (P.nature().isBenefic(c, a.from()) ? 1 : -1) * s.planets().get(a.from()).e();
-        assertEquals(FiveLayerScorer.clip(q), sixth.q(), 1e-12);
+        int n = 0;
+        for (Graha o : c.bhava(6).occupants()) if (o != JUPITER) { q += S.sign(c, o) * s.planets().get(o).e(); n++; }
+        for (var a : P.aspects().aspectsOnHouse(c, 6)) if (a.isFull()) { q += S.sign(c, a.from()) * s.planets().get(a.from()).e(); n++; }
+        assertEquals(n == 0 ? 0 : FiveLayerScorer.clip(q / n), sixth.q(), 1e-12);
         System.out.printf("Jupiter for Libra: E %.2f R %.2f; house 6 hs %.2f strength %.2f%n", j.e(), j.r(), sixth.hs(), sixth.strength());
     }
 }
