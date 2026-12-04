@@ -101,11 +101,12 @@ class FiveLayerScorerTest {
         HouseScore sixth = s.house(6);
         assertEquals(JUPITER, sixth.lord());
         assertEquals(j.e(), sixth.strength());
-        // Q counts occupants and full aspects only.
+        // Q averages occupants and full aspects only.
         double q = 0;
-        for (Graha o : c.bhava(6).occupants()) if (o != JUPITER) q += (P.nature().isBenefic(c, o) ? 1 : -1) * s.planets().get(o).e();
-        for (var a : P.aspects().aspectsOnHouse(c, 6)) if (a.isFull()) q += (P.nature().isBenefic(c, a.from()) ? 1 : -1) * s.planets().get(a.from()).e();
-        assertEquals(FiveLayerScorer.clip(q), sixth.q(), 1e-12);
+        int n = 0;
+        for (Graha o : c.bhava(6).occupants()) if (o != JUPITER) { q += (P.nature().isBenefic(c, o) ? 1 : -1) * s.planets().get(o).e(); n++; }
+        for (var a : P.aspects().aspectsOnHouse(c, 6)) if (a.isFull()) { q += (P.nature().isBenefic(c, a.from()) ? 1 : -1) * s.planets().get(a.from()).e(); n++; }
+        assertEquals(n == 0 ? 0 : FiveLayerScorer.clip(q / n), sixth.q(), 1e-12);
         System.out.printf("Jupiter for Libra: E %.2f R %.2f; house 6 hs %.2f strength %.2f%n", j.e(), j.r(), sixth.hs(), sixth.strength());
     }
 }

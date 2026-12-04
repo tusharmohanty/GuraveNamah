@@ -229,16 +229,20 @@ public final class FiveLayerScorer implements ChartScorer {
             default -> 0;
         };
         double l = ps.get(lord).r() + 0.25 * place;
+        // Average, not sum (Tushar, 2026-12-04): a sum of several E values pinned q at -1.
         double q = 0;
+        int count = 0;
         for (Graha o : chart.bhava(hse).occupants()) {
             if (o == lord) continue;   // counted in l only
             q += (p.nature().isBenefic(chart, o) ? 1 : -1) * ps.get(o).e();
+            count++;
         }
         for (Aspect a : p.aspects().aspectsOnHouse(chart, hse)) {
             if (!a.isFull()) continue;   // full aspects only (Tushar, 2026-12-04): partial ones saturated q
             q += (p.nature().isBenefic(chart, a.from()) ? 1 : -1) * ps.get(a.from()).e() * a.strength();
+            count++;
         }
-        q = clip(q);
+        q = count == 0 ? 0 : clip(q / count);
         double v = clip((av.sav(chart.bhava(hse).rashi()) - 28) / 12.0);
         Afflictions.Kartari kar = p.afflictions().kartariOnHouse(chart, hse);
         double t = kar.shubha() && !kar.papa() ? 1 : kar.papa() && !kar.shubha() ? -1 : 0;
