@@ -18,7 +18,7 @@ import guravenamah.jyotish.model.Yogas.MahapurushaName;
  * @param sc   capacity influences, clip(0.3 d + 0.25 n + 0.25 g + 0.2 (mks + gr))
  * @param e    effective capacity, k * c * (1 + 0.25 sc)
  * @param kt   kartari on the planet: +1 shubha, -1 papa, -0.5 one malefic side only, 0 otherwise
- * @param phi  functional influence of planets joining or aspecting it, -1..1
+ * @param phi  influence of planets joining or aspecting it, each the mean of natural and functional nature, -1..1
  * @param i    direction influences, clip(0.5 kt + 0.5 phi)
  * @param f    functional score by lagna (BPHS ch. 34), -1..1
  * @param h    house occupied, -1..1

@@ -145,8 +145,8 @@ public final class FiveLayerScorer implements ChartScorer {
         else if (!kar.papa() && !kar.shubha() && kar.papaSides() == 1 && kar.shubhaSides() == 0) kt = -0.5;  // partial
         else kt = 0;
         double phi = 0;
-        for (Graha o : chart.bhava(chart.houseOf(g)).occupants()) if (o != g) phi += f.get(o);
-        for (Aspect a : p.aspects().aspectsOnGraha(chart, g)) phi += f.get(a.from()) * a.strength();
+        for (Graha o : chart.bhava(chart.houseOf(g)).occupants()) if (o != g) phi += influence(chart, o, f);
+        for (Aspect a : p.aspects().aspectsOnGraha(chart, g)) phi += influence(chart, a.from(), f) * a.strength();
         phi = clip(phi);
         double i = clip(0.5 * kt + 0.5 * phi);
 
@@ -249,6 +249,14 @@ public final class FiveLayerScorer implements ChartScorer {
         double c = clip(2 * ps.get(HOUSE_KARAKA[hse - 1]).e() - 1);   // E can reach 1.25
         double hs = 0.35 * l + 0.25 * q + 0.2 * v + 0.1 * t + 0.1 * c;
         return new HouseScore(hse, lord, l, q, v, t, c, hs, ps.get(lord).e());
+    }
+
+    /**
+     * Direction of a joining or aspecting planet: the mean of its natural (+1 / -1, yogakaraka +1) and functional
+     * nature (Tushar, 2026-12-04). A functional-malefic Jupiter's aspect is mildly positive (+0.125) instead of -0.75.
+     */
+    double influence(Chart chart, Graha o, Map<Graha, Double> f) {
+        return 0.5 * sign(chart, o) + 0.5 * f.get(o);
     }
 
     /** +1 natural benefic or yogakaraka (always a benefic, Tushar 2026-12-04), -1 otherwise. */
