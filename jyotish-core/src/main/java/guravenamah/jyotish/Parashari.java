@@ -8,6 +8,8 @@ import guravenamah.jyotish.calc.LordshipCalculator;
 import guravenamah.jyotish.calc.NaturalNatureCalculator;
 import guravenamah.jyotish.calc.NeechaBhangaCalculator;
 import guravenamah.jyotish.calc.RelationshipCalculator;
+import guravenamah.jyotish.calc.ShadbalaCalculator;
+import guravenamah.jyotish.calc.SkyCalculator;
 import guravenamah.jyotish.calc.VargaCalculator;
 import guravenamah.jyotish.calc.impl.ParashariAfflictionCalculator;
 import guravenamah.jyotish.calc.impl.ParashariAspectCalculator;
@@ -16,7 +18,9 @@ import guravenamah.jyotish.calc.impl.ParashariLordshipCalculator;
 import guravenamah.jyotish.calc.impl.ParashariNaturalNatureCalculator;
 import guravenamah.jyotish.calc.impl.ParashariNeechaBhangaCalculator;
 import guravenamah.jyotish.calc.impl.ParashariRelationshipCalculator;
+import guravenamah.jyotish.calc.impl.ParashariShadbalaCalculator;
 import guravenamah.jyotish.calc.impl.ParashariVargaCalculator;
+import guravenamah.jyotish.calc.impl.SwissEphSkyCalculator;
 import guravenamah.jyotish.calc.impl.SwissEphChartBuilder;
 import guravenamah.jyotish.model.Conventions;
 
@@ -27,16 +31,19 @@ import guravenamah.jyotish.model.Conventions;
 public record Parashari(Conventions conventions, ChartBuilder charts, AspectCalculator aspects,
                         RelationshipCalculator relationships, DignityCalculator dignity,
                         LordshipCalculator lordship, VargaCalculator vargas, NaturalNatureCalculator nature,
-                        NeechaBhangaCalculator neechaBhanga, AfflictionCalculator afflictions) {
+                        NeechaBhangaCalculator neechaBhanga, AfflictionCalculator afflictions,
+                        SkyCalculator sky, ShadbalaCalculator shadbala) {
 
     public static Parashari create(Conventions c) {
         RelationshipCalculator rel = new ParashariRelationshipCalculator();
         AspectCalculator asp = new ParashariAspectCalculator(c);
         DignityCalculator dig = new ParashariDignityCalculator(c, rel);
         NaturalNatureCalculator nat = new ParashariNaturalNatureCalculator(c);
+        SkyCalculator sky = new SwissEphSkyCalculator();
         return new Parashari(c, new SwissEphChartBuilder(c), asp, rel, dig, new ParashariLordshipCalculator(),
                 new ParashariVargaCalculator(), nat, new ParashariNeechaBhangaCalculator(c, dig, asp),
-                new ParashariAfflictionCalculator(c, nat, asp, dig));
+                new ParashariAfflictionCalculator(c, nat, asp, dig), sky,
+                new ParashariShadbalaCalculator(c, rel, nat, sky));
     }
 
     /** Project conventions (Lahiri, whole-sign, mean node, ...). */
