@@ -134,4 +134,29 @@ class RulesTest {
         assertEquals(Rashi.SCORPIO, d9.sign(MARS));
         assertEquals(Rashi.ARIES, d9.sign(MERCURY));
     }
+
+    @Test
+    void brightMoonRules() {
+        // Sun at Aries 0°. Moon elongations: 45 (waxing crescent), 100 (waxing gibbous), 200 (waning gibbous),
+        // 300 (waning crescent).
+        double[] elong = {45, 100, 200, 300};
+        boolean[] shukla = {true, true, false, false};
+        boolean[] ashtami = {false, true, true, false};
+        boolean[] beyond72 = {false, true, true, false};
+        Parashari pk = Parashari.create(Conventions.PROJECT.withBrightMoon(Conventions.BrightMoon.SHUKLA_PAKSHA));
+        Parashari as = Parashari.create(Conventions.PROJECT.withBrightMoon(Conventions.BrightMoon.ASHTAMI_TO_ASHTAMI));
+        Parashari sv = Parashari.create(Conventions.PROJECT.withBrightMoon(Conventions.BrightMoon.MORE_THAN_72_DEG_FROM_SUN));
+        for (int i = 0; i < elong.length; i++) {
+            Longitude m = new Longitude(elong[i]);
+            Chart c = Charts.lagna(Rashi.ARIES, 1).put(SUN, Rashi.ARIES, 0).put(MOON, m.rashi(), m.degreeInSign()).chart();
+            assertEquals(shukla[i], pk.nature().isBenefic(c, MOON), "shukla " + elong[i]);
+            assertEquals(ashtami[i], as.nature().isBenefic(c, MOON), "ashtami " + elong[i]);
+            assertEquals(beyond72[i], sv.nature().isBenefic(c, MOON), "72 " + elong[i]);
+        }
+        // Where the 72° and Ashtami rules part: 80° (and 280°) counts under 72° only.
+        Chart c80 = Charts.lagna(Rashi.ARIES, 1).put(SUN, Rashi.ARIES, 0).put(MOON, Rashi.GEMINI, 20).chart();
+        assertTrue(sv.nature().isBenefic(c80, MOON));
+        assertFalse(as.nature().isBenefic(c80, MOON));
+        assertEquals(Conventions.BrightMoon.SHUKLA_PAKSHA, Conventions.PROJECT.brightMoon());
+    }
 }

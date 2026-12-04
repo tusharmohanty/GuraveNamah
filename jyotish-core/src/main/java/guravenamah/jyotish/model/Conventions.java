@@ -22,11 +22,28 @@ public record Conventions(boolean trueNode, NodeAspects nodeAspects, NodeExaltat
 
     public enum NodeExaltation { TAURUS_SCORPIO, GEMINI_SAGITTARIUS }
 
-    public enum BrightMoon { SHUKLA_PAKSHA, MORE_THAN_72_DEG_FROM_SUN }
+    /**
+     * When the Moon counts as a natural benefic. Elongation e = Moon minus Sun, 0..360°.
+     * <ul>
+     *   <li>{@link #SHUKLA_PAKSHA}: waxing, 0 &lt; e &lt; 180. BPHS 3.10-11 ("decreasing Moon" is malefic) [Classical].
+     *       Project default because it is the only rule in the verse.</li>
+     *   <li>{@link #ASHTAMI_TO_ASHTAMI}: Shukla Ashtami to Krishna Ashtami, 90 &le; e &le; 270, i.e. at least half lit.
+     *       Common practice [Commentary] [CHECK: no verse located yet].</li>
+     *   <li>{@link #MORE_THAN_72_DEG_FROM_SUN}: more than 72° from the Sun either side (past the 6th tithi of
+     *       either paksha) [Commentary] [CHECK: no verse located yet].</li>
+     * </ul>
+     * Santhanam's note to 3.10-11 also gives the Yavana view (Saravali): 0-120 medium, 120-240 very strong,
+     * 240-360 weak. That grades strength, which paksha bala already measures, so it is not a switch here.
+     */
+    public enum BrightMoon { SHUKLA_PAKSHA, ASHTAMI_TO_ASHTAMI, MORE_THAN_72_DEG_FROM_SUN }
 
     /** Mean node (decided by Tushar 2026-12-04); other values are the rulebook's current defaults. */
     public static final Conventions PROJECT = new Conventions(false, NodeAspects.SEVENTH_ONLY,
             NodeExaltation.TAURUS_SCORPIO, BrightMoon.SHUKLA_PAKSHA, false, GRAHANA_SAME_SIGN);
+
+    public Conventions withBrightMoon(BrightMoon rule) {
+        return new Conventions(trueNode, nodeAspects, nodeExaltation, rule, strictPapaKartari, grahanaOrb);
+    }
 
     public Conventions withGrahanaOrb(double orb) {
         return new Conventions(trueNode, nodeAspects, nodeExaltation, brightMoon, strictPapaKartari, orb);
