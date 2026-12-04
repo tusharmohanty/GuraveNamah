@@ -18,6 +18,12 @@ public record Conventions(boolean trueNode, NodeAspects nodeAspects, NodeExaltat
 
     public static final double GRAHANA_SAME_SIGN = 0;
 
+    /**
+     * Rahu and Ketu aspects. {@link #NONE}: BPHS ch. 26 gives the nodes no aspects [Classical].
+     * {@link #SEVENTH_ONLY}: one full aspect on the opposite house [Commentary].
+     * {@link #FIFTH_SEVENTH_NINTH}: full aspects like Jupiter's, later practice with no BPHS verse [Commentary];
+     * project default (Tushar, 2026-12-04).
+     */
     public enum NodeAspects { NONE, SEVENTH_ONLY, FIFTH_SEVENTH_NINTH }
 
     public enum NodeExaltation { TAURUS_SCORPIO, GEMINI_SAGITTARIUS }
@@ -36,8 +42,8 @@ public record Conventions(boolean trueNode, NodeAspects nodeAspects, NodeExaltat
      */
     public enum BrightMoon { SHUKLA_PAKSHA, ASHTAMI_TO_ASHTAMI, MORE_THAN_72_DEG_FROM_SUN }
 
-    /** Mean node and the 72° bright Moon rule (decided by Tushar 2026-12-04); other values are the rulebook's current defaults. */
-    public static final Conventions PROJECT = new Conventions(false, NodeAspects.SEVENTH_ONLY,
+    /** Mean node, Rahu/Ketu 5-7-9 aspects and the 72° bright Moon rule (decided by Tushar 2026-12-04); other values are the rulebook's current defaults. */
+    public static final Conventions PROJECT = new Conventions(false, NodeAspects.FIFTH_SEVENTH_NINTH,
             NodeExaltation.TAURUS_SCORPIO, BrightMoon.MORE_THAN_72_DEG_FROM_SUN, false, GRAHANA_SAME_SIGN);
 
     public Conventions withBrightMoon(BrightMoon rule) {

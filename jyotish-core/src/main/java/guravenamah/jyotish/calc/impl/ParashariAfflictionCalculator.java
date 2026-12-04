@@ -66,7 +66,11 @@ public final class ParashariAfflictionCalculator implements AfflictionCalculator
         }
         boolean shubha = twelfth.stream().anyMatch(o -> nature.isBenefic(chart, o))
                 && second.stream().anyMatch(o -> nature.isBenefic(chart, o));
-        return new Kartari(papa, shubha);
+        int papaSides = (twelfth.stream().anyMatch(o -> nature.isMalefic(chart, o)) ? 1 : 0)
+                + (second.stream().anyMatch(o -> nature.isMalefic(chart, o)) ? 1 : 0);
+        int shubhaSides = (twelfth.stream().anyMatch(o -> nature.isBenefic(chart, o)) ? 1 : 0)
+                + (second.stream().anyMatch(o -> nature.isBenefic(chart, o)) ? 1 : 0);
+        return new Kartari(papa, shubha, papaSides, shubhaSides);
     }
 
     MaranaKarakaSthana mks(Chart chart, Graha g) {

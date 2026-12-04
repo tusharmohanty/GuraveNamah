@@ -93,10 +93,10 @@ class RulesTest {
         List<Aspect> mars = p.aspects().aspectsCastBy(c, MARS);
         assertEquals(1.0, find(mars, 8).strength());
         assertEquals(0.25, find(mars, 10).strength());
-        // Rahu: 7th only under project conventions.
+        // Rahu: 5th, 7th and 9th under project conventions.
         List<Aspect> rahu = p.aspects().aspectsCastBy(c, RAHU);
-        assertEquals(1, rahu.size());
-        assertEquals(7, rahu.get(0).house());
+        assertEquals(List.of(5, 7, 9), rahu.stream().map(Aspect::distance).sorted().toList());
+        assertTrue(rahu.stream().allMatch(a -> a.strength() == 1.0));
     }
 
     private static Aspect find(List<Aspect> list, int house) {
