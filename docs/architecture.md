@@ -129,9 +129,10 @@ classDiagram
 | Exaltation, moolatrikona, own sign, friendship dignity | `ParashariDignityCalculator` | BPHS ch. 3 vv. 49–54 |
 | House roles, yogakaraka, maraka, functional nature | `ParashariLordshipCalculator` | BPHS ch. 34 (per-lagna verses first, general rules where silent) |
 | All 16 vargas (D1–D60, D30 unequal) | `ParashariVargaCalculator` | BPHS ch. 6 |
-| Natural benefic/malefic (bright Moon, Mercury by company) | `ParashariNaturalNatureCalculator` | BPHS 34.8–10, ch. 3 |
+| Rahu and Ketu aspects (`Conventions.nodeAspects`: none per BPHS ch. 26, 7th only, or 5th/7th/9th [default]) | `AspectRules` | BPHS ch. 26 gives none; the others are later practice [VARIANT] |
+| Natural benefic/malefic (bright Moon by `Conventions.brightMoon`: waxing, Ashtami to Ashtami, or more than 72° from the Sun [default]; Mercury by company) | `ParashariNaturalNatureCalculator` | BPHS 3.10–11, 34.8–10; the two alternatives are common practice [CHECK] |
 | Neecha bhanga NB1–NB6, flags NB7–NB9 | `ParashariNeechaBhangaCalculator` | Phaladeepika 7.26–30 |
-| Combustion, kartari, marana karaka sthana, kendradhipati dosha, grahana dosha (Sun or Moon with Rahu or Ketu; same sign by default, degree orb via `Conventions.grahanaOrb`), retrograde | `ParashariAfflictionCalculator` | BPHS 7.28–29, 80.42, 34.2–10; Jataka Parijata 17.34–36; grahana is a later-text condition, not a named BPHS dosha [VARIANT] |
+| Combustion, kartari (full, and partial with one side only), marana karaka sthana, kendradhipati dosha, grahana dosha (Sun or Moon with Rahu or Ketu; same sign by default, degree orb via `Conventions.grahanaOrb`), retrograde | `ParashariAfflictionCalculator` | BPHS 7.28–29, 80.42, 34.2–10; Jataka Parijata 17.34–36; grahana is a later-text condition, not a named BPHS dosha [VARIANT] |
 | Sky facts: sunrise, sunset, local noon, declinations, mean longitudes | `SwissEphSkyCalculator` → `Sky` | Swiss Ephemeris (upper limb, refraction); Meeus table 31.A |
 | Shadbala: sthana (uccha, saptavargaja, ojayugma, kendradi, drekkana), dig, kala (nathonnata, paksha, tribhaga, abda, masa, vara, hora, ayana, yuddha), chesta, naisargika, drik; ratio to the required minimum | `ParashariShadbalaCalculator` | BPHS ch. 27 with Santhanam's notes; sphuta drishti from ch. 26 (`SphutaDrishtiRules`) |
 | Chara karakas (blended: 8 candidates with Rahu reversed, 8 BPHS roles, tie merges Matru and Putra, fixed-karaka fallback) and karakamsa | `BlendedCharaKarakaCalculator` | BPHS ch. 32–33, Jaimini 1.1.11–19; the blend is Tushar's convention |

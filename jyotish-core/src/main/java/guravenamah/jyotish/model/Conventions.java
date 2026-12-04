@@ -18,15 +18,37 @@ public record Conventions(boolean trueNode, NodeAspects nodeAspects, NodeExaltat
 
     public static final double GRAHANA_SAME_SIGN = 0;
 
+    /**
+     * Rahu and Ketu aspects. {@link #NONE}: BPHS ch. 26 gives the nodes no aspects [Classical].
+     * {@link #SEVENTH_ONLY}: one full aspect on the opposite house [Commentary].
+     * {@link #FIFTH_SEVENTH_NINTH}: full aspects like Jupiter's, later practice with no BPHS verse [Commentary];
+     * project default (Tushar, 2026-12-04).
+     */
     public enum NodeAspects { NONE, SEVENTH_ONLY, FIFTH_SEVENTH_NINTH }
 
     public enum NodeExaltation { TAURUS_SCORPIO, GEMINI_SAGITTARIUS }
 
-    public enum BrightMoon { SHUKLA_PAKSHA, MORE_THAN_72_DEG_FROM_SUN }
+    /**
+     * When the Moon counts as a natural benefic. Elongation e = Moon minus Sun, 0..360°.
+     * <ul>
+     *   <li>{@link #SHUKLA_PAKSHA}: waxing, 0 &lt; e &lt; 180. BPHS 3.10-11 ("decreasing Moon" is malefic) [Classical].</li>
+     *   <li>{@link #ASHTAMI_TO_ASHTAMI}: Shukla Ashtami to Krishna Ashtami, 90 &le; e &le; 270, i.e. at least half lit.
+     *       Common practice [Commentary] [CHECK: no verse located yet].</li>
+     *   <li>{@link #MORE_THAN_72_DEG_FROM_SUN}: more than 72° from the Sun either side (past the 6th tithi of
+     *       either paksha) [Commentary] [CHECK: no verse located yet]. Project default (Tushar, 2026-12-04).</li>
+     * </ul>
+     * Santhanam's note to 3.10-11 also gives the Yavana view (Saravali): 0-120 medium, 120-240 very strong,
+     * 240-360 weak. That grades strength, which paksha bala already measures, so it is not a switch here.
+     */
+    public enum BrightMoon { SHUKLA_PAKSHA, ASHTAMI_TO_ASHTAMI, MORE_THAN_72_DEG_FROM_SUN }
 
-    /** Mean node (decided by Tushar 2026-12-04); other values are the rulebook's current defaults. */
-    public static final Conventions PROJECT = new Conventions(false, NodeAspects.SEVENTH_ONLY,
-            NodeExaltation.TAURUS_SCORPIO, BrightMoon.SHUKLA_PAKSHA, false, GRAHANA_SAME_SIGN);
+    /** Mean node, Rahu/Ketu 5-7-9 aspects and the 72° bright Moon rule (decided by Tushar 2026-12-04); other values are the rulebook's current defaults. */
+    public static final Conventions PROJECT = new Conventions(false, NodeAspects.FIFTH_SEVENTH_NINTH,
+            NodeExaltation.TAURUS_SCORPIO, BrightMoon.MORE_THAN_72_DEG_FROM_SUN, false, GRAHANA_SAME_SIGN);
+
+    public Conventions withBrightMoon(BrightMoon rule) {
+        return new Conventions(trueNode, nodeAspects, nodeExaltation, rule, strictPapaKartari, grahanaOrb);
+    }
 
     public Conventions withGrahanaOrb(double orb) {
         return new Conventions(trueNode, nodeAspects, nodeExaltation, brightMoon, strictPapaKartari, orb);

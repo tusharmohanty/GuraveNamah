@@ -131,4 +131,36 @@ class AfflictionTest {
         Parashari wide = Parashari.create(Conventions.PROJECT.withGrahanaOrb(25));
         assertTrue(wide.afflictions().afflictions(c, SUN).grahana().present());
     }
+
+    @Test
+    void partialKartariAroundTheMoon() {
+        // Moon in the lagna (Aries), Saturn in the 12th (Pisces), the 2nd (Taurus) empty: partial papa kartari.
+        Chart c = Charts.lagna(Rashi.ARIES, 1)
+                .put(MOON, Rashi.ARIES, 10).put(SATURN, Rashi.PISCES, 10)
+                .put(SUN, Rashi.LEO, 1).put(MARS, Rashi.LEO, 2).put(MERCURY, Rashi.LEO, 3).put(JUPITER, Rashi.LEO, 4)
+                .put(VENUS, Rashi.LEO, 5).put(RAHU, Rashi.VIRGO, 5, -0.05).put(KETU, Rashi.PISCES, 5, -0.05)
+                .chart();
+        Afflictions.Kartari k = p.afflictions().afflictions(c, MOON).kartari();
+        assertFalse(k.papa());
+        assertEquals(1, k.papaSides());
+        assertTrue(k.partialPapa());
+        // Add Mars in the 2nd: full papa kartari.
+        Chart full = Charts.lagna(Rashi.ARIES, 1)
+                .put(MOON, Rashi.ARIES, 10).put(SATURN, Rashi.PISCES, 10).put(MARS, Rashi.TAURUS, 3)
+                .put(SUN, Rashi.LEO, 1).put(MERCURY, Rashi.LEO, 3).put(JUPITER, Rashi.LEO, 4)
+                .put(VENUS, Rashi.LEO, 5).put(RAHU, Rashi.VIRGO, 5, -0.05).put(KETU, Rashi.PISCES, 5, -0.05)
+                .chart();
+        Afflictions.Kartari kf = p.afflictions().afflictions(full, MOON).kartari();
+        assertTrue(kf.papa());
+        assertEquals(2, kf.papaSides());
+        assertFalse(kf.partialPapa());
+    }
+
+    @Test
+    void nodeAspectsDefaultFiveSevenNine() {
+        assertEquals(Conventions.NodeAspects.FIFTH_SEVENTH_NINTH, Conventions.PROJECT.nodeAspects());
+        assertEquals(1.0, guravenamah.jyotish.rules.AspectRules.strength(RAHU, 5, Conventions.PROJECT));
+        assertEquals(1.0, guravenamah.jyotish.rules.AspectRules.strength(KETU, 9, Conventions.PROJECT));
+        assertEquals(0.0, guravenamah.jyotish.rules.AspectRules.strength(RAHU, 4, Conventions.PROJECT));
+    }
 }
