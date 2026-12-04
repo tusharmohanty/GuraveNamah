@@ -157,6 +157,6 @@ class RulesTest {
         Chart c80 = Charts.lagna(Rashi.ARIES, 1).put(SUN, Rashi.ARIES, 0).put(MOON, Rashi.GEMINI, 20).chart();
         assertTrue(sv.nature().isBenefic(c80, MOON));
         assertFalse(as.nature().isBenefic(c80, MOON));
-        assertEquals(Conventions.BrightMoon.SHUKLA_PAKSHA, Conventions.PROJECT.brightMoon());
+        assertEquals(Conventions.BrightMoon.MORE_THAN_72_DEG_FROM_SUN, Conventions.PROJECT.brightMoon());
     }
 }
