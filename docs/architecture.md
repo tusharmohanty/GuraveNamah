@@ -135,6 +135,7 @@ classDiagram
 | Sky facts: sunrise, sunset, local noon, declinations, mean longitudes | `SwissEphSkyCalculator` → `Sky` | Swiss Ephemeris (upper limb, refraction); Meeus table 31.A |
 | Shadbala: sthana (uccha, saptavargaja, ojayugma, kendradi, drekkana), dig, kala (nathonnata, paksha, tribhaga, abda, masa, vara, hora, ayana, yuddha), chesta, naisargika, drik; ratio to the required minimum | `ParashariShadbalaCalculator` | BPHS ch. 27 with Santhanam's notes; sphuta drishti from ch. 26 (`SphutaDrishtiRules`) |
 | Chara karakas (blended: 8 candidates with Rahu reversed, 8 BPHS roles, tie merges Matru and Putra, fixed-karaka fallback) and karakamsa | `BlendedCharaKarakaCalculator` | BPHS ch. 32–33, Jaimini 1.1.11–19; the blend is Tushar's convention |
+| Vimshottari dasha: balance at birth, mahadashas, antardashas, pratyantardashas, running period at any date | `ParashariVimshottariCalculator` | BPHS ch. 46 vv. 12–16; dasha year = 365.25 days [VARIANT] |
 
 ### Shadbala choices
 
@@ -159,6 +160,5 @@ Strength Model:
 
 * `calc` additions: `SphutaDrishtiCalculator` (degree-based aspects)
 * `strength`: `AshtakavargaCalculator`, `VimshopakaCalculator`
-* `dasha`: `VimshottariCalculator`
 * `scoring`: the five-layer planet and house model
 * REST: an `/analysis` endpoint that returns the chart with these layers attached
