@@ -133,6 +133,5 @@ class RulesTest {
         assertEquals(Rashi.SAGITTARIUS, d9.sign(MOON));
         assertEquals(Rashi.SCORPIO, d9.sign(MARS));
         assertEquals(Rashi.ARIES, d9.sign(MERCURY));
-        assertFalse(p.vargas().supports(Varga.D10));
     }
 }

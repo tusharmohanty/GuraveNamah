@@ -19,18 +19,18 @@ flowchart TB
     subgraph model["model: beans (immutable)"]
       M1["Graha, Rashi, Nakshatra, Varga<br/><i>enums</i>"]
       M2["Longitude, BirthData, GrahaPosition,<br/>Bhava, Chart, VargaChart"]
-      M3["Aspect, Dignity, Relationship, Lordship"]
+      M3["Aspect, Dignity, Relationship, Lordship,<br/>NeechaBhanga, Afflictions"]
       M4["Conventions<br/><i>open BPHS choices, fixed per project</i>"]
     end
     subgraph rules["rules: BPHS data tables"]
-      R1["DignityRules · FriendshipRules<br/>AspectRules · FunctionalNatureRules"]
+      R1["DignityRules · FriendshipRules · AspectRules<br/>FunctionalNatureRules · AfflictionRules"]
     end
     subgraph calc["calc: interfaces"]
-      C1["ChartBuilder · AspectCalculator · RelationshipCalculator<br/>DignityCalculator · LordshipCalculator · VargaCalculator"]
+      C1["ChartBuilder · AspectCalculator · RelationshipCalculator<br/>DignityCalculator · LordshipCalculator · VargaCalculator<br/>NaturalNatureCalculator · NeechaBhangaCalculator · AfflictionCalculator"]
     end
     subgraph impl["calc.impl: implementations"]
       I1["SwissEphChartBuilder"]
-      I2["ParashariAspectCalculator · ParashariRelationshipCalculator<br/>ParashariDignityCalculator · ParashariLordshipCalculator<br/>ParashariVargaCalculator"]
+      I2["ParashariAspectCalculator · ParashariRelationshipCalculator<br/>ParashariDignityCalculator · ParashariLordshipCalculator<br/>ParashariVargaCalculator · ParashariNaturalNatureCalculator<br/>ParashariNeechaBhangaCalculator · ParashariAfflictionCalculator"]
     end
   end
   subgraph eph["ephemeris-service: guravenamah.ephemeris"]
@@ -128,15 +128,17 @@ classDiagram
 | Natural, temporary, compound friendship | `ParashariRelationshipCalculator` | BPHS ch. 3 v. 55 |
 | Exaltation, moolatrikona, own sign, friendship dignity | `ParashariDignityCalculator` | BPHS ch. 3 vv. 49–54 |
 | House roles, yogakaraka, maraka, functional nature | `ParashariLordshipCalculator` | BPHS ch. 34 (per-lagna verses first, general rules where silent) |
-| Navamsa | `ParashariVargaCalculator` (D1, D9) | BPHS ch. 6 |
+| All 16 vargas (D1–D60, D30 unequal) | `ParashariVargaCalculator` | BPHS ch. 6 |
+| Natural benefic/malefic (bright Moon, Mercury by company) | `ParashariNaturalNatureCalculator` | BPHS 34.8–10, ch. 3 |
+| Neecha bhanga NB1–NB6, flags NB7–NB9 | `ParashariNeechaBhangaCalculator` | Phaladeepika 7.26–30 |
+| Combustion, kartari, marana karaka sthana, kendradhipati dosha, grahana dosha (Sun or Moon with Rahu or Ketu; same sign by default, degree orb via `Conventions.grahanaOrb`), retrograde | `ParashariAfflictionCalculator` | BPHS 7.28–29, 80.42, 34.2–10; Jataka Parijata 17.34–36; grahana is a later-text condition, not a named BPHS dosha [VARIANT] |
 
 ## Next layers
 
 Each gets its own package, interface and Parashari implementation, following the rulebook and the Planet
 Strength Model:
 
-* `calc` additions: `SphutaDrishtiCalculator` (degree-based aspects), remaining vargas, `NeechaBhangaCalculator`,
-  `AfflictionCalculator` (combustion, kartari, MKS, kendradhipati), `CharaKarakaCalculator`
+* `calc` additions: `SphutaDrishtiCalculator` (degree-based aspects), `CharaKarakaCalculator`
 * `strength`: `ShadbalaCalculator`, `AshtakavargaCalculator`, `VimshopakaCalculator`
 * `dasha`: `VimshottariCalculator`
 * `scoring`: the five-layer planet and house model
