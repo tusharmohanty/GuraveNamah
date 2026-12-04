@@ -32,6 +32,11 @@ class FiveLayerScorerTest {
         assertEquals(1.0, S.functional(taurus, SATURN));
         assertEquals(1.0, S.sign(taurus, SATURN));    // yogakaraka counts as a benefic in Q
         assertEquals(-1.0, S.sign(taurus, MARS));
+        // Aspect direction blends natural and functional nature: Jupiter for Taurus (+1, -0.75) gives +0.125.
+        var f = new java.util.EnumMap<Graha, Double>(Graha.class);
+        for (Graha g : Graha.values()) f.put(g, S.functional(taurus, g));
+        assertEquals(0.125, S.influence(taurus, JUPITER, f), 1e-12);
+        assertEquals(1.0, S.influence(taurus, SATURN, f), 1e-12);
         assertEquals(-0.75, S.functional(taurus, JUPITER));
         // Aries lagna, Moon (4th lord) is not named in the Aries verses: kendradhipati by grade if benefic.
         Chart aries = Charts.lagna(Rashi.ARIES, 1).put(SUN, Rashi.ARIES, 1).put(MOON, Rashi.LIBRA, 1).chart();
