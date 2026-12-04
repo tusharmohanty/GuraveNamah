@@ -134,6 +134,7 @@ classDiagram
 | Combustion, kartari, marana karaka sthana, kendradhipati dosha, grahana dosha (Sun or Moon with Rahu or Ketu; same sign by default, degree orb via `Conventions.grahanaOrb`), retrograde | `ParashariAfflictionCalculator` | BPHS 7.28–29, 80.42, 34.2–10; Jataka Parijata 17.34–36; grahana is a later-text condition, not a named BPHS dosha [VARIANT] |
 | Sky facts: sunrise, sunset, local noon, declinations, mean longitudes | `SwissEphSkyCalculator` → `Sky` | Swiss Ephemeris (upper limb, refraction); Meeus table 31.A |
 | Shadbala: sthana (uccha, saptavargaja, ojayugma, kendradi, drekkana), dig, kala (nathonnata, paksha, tribhaga, abda, masa, vara, hora, ayana, yuddha), chesta, naisargika, drik; ratio to the required minimum | `ParashariShadbalaCalculator` | BPHS ch. 27 with Santhanam's notes; sphuta drishti from ch. 26 (`SphutaDrishtiRules`) |
+| Chara karakas (blended: 8 candidates with Rahu reversed, 8 BPHS roles, tie merges Matru and Putra, fixed-karaka fallback) and karakamsa | `BlendedCharaKarakaCalculator` | BPHS ch. 32–33, Jaimini 1.1.11–19; the blend is Tushar's convention |
 
 ### Shadbala choices
 
@@ -156,7 +157,7 @@ Checked against Santhanam: the uccha example (Sun Pisces 12°15′ → 50.75; th
 Each gets its own package, interface and Parashari implementation, following the rulebook and the Planet
 Strength Model:
 
-* `calc` additions: `SphutaDrishtiCalculator` (degree-based aspects), `CharaKarakaCalculator`
+* `calc` additions: `SphutaDrishtiCalculator` (degree-based aspects)
 * `strength`: `AshtakavargaCalculator`, `VimshopakaCalculator`
 * `dasha`: `VimshottariCalculator`
 * `scoring`: the five-layer planet and house model
