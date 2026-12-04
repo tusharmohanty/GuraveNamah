@@ -134,6 +134,7 @@ classDiagram
 | Combustion, kartari, marana karaka sthana, kendradhipati dosha, grahana dosha (Sun or Moon with Rahu or Ketu; same sign by default, degree orb via `Conventions.grahanaOrb`), retrograde | `ParashariAfflictionCalculator` | BPHS 7.28–29, 80.42, 34.2–10; Jataka Parijata 17.34–36; grahana is a later-text condition, not a named BPHS dosha [VARIANT] |
 | Sky facts: sunrise, sunset, local noon, declinations, mean longitudes | `SwissEphSkyCalculator` → `Sky` | Swiss Ephemeris (upper limb, refraction); Meeus table 31.A |
 | Shadbala: sthana (uccha, saptavargaja, ojayugma, kendradi, drekkana), dig, kala (nathonnata, paksha, tribhaga, abda, masa, vara, hora, ayana, yuddha), chesta, naisargika, drik; ratio to the required minimum | `ParashariShadbalaCalculator` | BPHS ch. 27 with Santhanam's notes; sphuta drishti from ch. 26 (`SphutaDrishtiRules`) |
+| Ashtakavarga: BAV for the seven grahas, SAV, trikona and ekadhipatya shodhana, rasi/graha/shodhya pinda | `ParashariAshtakavargaCalculator` | BPHS ch. 66–69 (rulebook "Ashtakavarga"); both-empty-unequal pair takes the smaller [VARIANT] |
 
 ### Shadbala choices
 
@@ -157,7 +158,8 @@ Each gets its own package, interface and Parashari implementation, following the
 Strength Model:
 
 * `calc` additions: `SphutaDrishtiCalculator` (degree-based aspects), `CharaKarakaCalculator`
-* `strength`: `AshtakavargaCalculator`, `VimshopakaCalculator`
+* `strength`: `VimshopakaCalculator`
+* `yoga`: Moon yogas sunapha, anapha, durudhara and kemadruma (BPHS ch. 37), then the other named yogas
 * `dasha`: `VimshottariCalculator`
 * `scoring`: the five-layer planet and house model
 * REST: an `/analysis` endpoint that returns the chart with these layers attached
