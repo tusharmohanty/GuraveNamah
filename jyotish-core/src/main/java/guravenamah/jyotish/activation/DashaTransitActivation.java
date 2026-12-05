@@ -3,6 +3,7 @@ package guravenamah.jyotish.activation;
 import guravenamah.jyotish.Parashari;
 import guravenamah.jyotish.calc.impl.ParashariTransitCalculator;
 import guravenamah.jyotish.model.Ashtakavarga;
+import guravenamah.jyotish.model.CharaKarakas;
 import guravenamah.jyotish.model.BirthData;
 import guravenamah.jyotish.model.Chart;
 import guravenamah.jyotish.model.Dasa;
@@ -10,6 +11,7 @@ import guravenamah.jyotish.model.Graha;
 import guravenamah.jyotish.model.GrahaPosition;
 import guravenamah.jyotish.model.Rashi;
 import guravenamah.jyotish.model.Transit;
+import guravenamah.jyotish.model.Varga;
 import guravenamah.jyotish.rules.AspectRules;
 import guravenamah.jyotish.scoring.FiveLayerScorer;
 
@@ -31,7 +33,9 @@ import static guravenamah.jyotish.model.Graha.*;
  * <p><b>Dasha.</b> For each running lord (MD weight 1, AD 0.6, PD 0.35): the houses it owns and the house it
  * occupies (1.0 each); the houses owned by planets conjunct it (0.5); the houses it fully aspects (0.5) and the
  * houses owned by planets sitting there (0.3); the house its dispositor occupies (0.3), and for Rahu or Ketu the
- * houses the dispositor owns (0.75); the houses it is fixed
+ * houses the dispositor owns (0.75); the houses the dispositor fully aspects (0.3); the house of the lord's
+ * chara karaka role, e.g. Darakaraka the 7th (0.4, and 0.2 for the dispositor's role); the house the lord occupies
+ * in the navamsa, counted from the D9 lagna (0.3); the houses it is fixed
  * karaka of, BPHS 32 (0.3). Each contribution's heat mixes the lord's direction, -(0.5 natural + 0.5 functional),
  * with the kind of house (dusthana hot, trikona cool). The AD is read from the MD and the PD from the AD:
  * 2/12 and 6/8 push the lower lord's heat up by 0.35, kendras and trines pull it down by 0.25.
@@ -52,6 +56,8 @@ public final class DashaTransitActivation {
      */
     static final double DASHA_HALF = 1.3, TRANSIT_HALF = 2.5;
     static final String[] LEVEL = {"MD", "AD", "PD"};
+    /** House each chara karaka role signifies: Atma 1, Amatya 10, Bhratru 3, Matru 4, Pitru 9, Putra 5, Gnati 6, Dara 7. */
+    static final int[] KARAKA_HOUSE = {1, 10, 3, 4, 9, 5, 6, 7};
     static final Map<Graha, Double> TRANSIT_WEIGHT = new LinkedHashMap<>();
     static final Graha[] HOUSE_KARAKA = {SUN, JUPITER, MARS, MOON, JUPITER, MARS, VENUS, SATURN, JUPITER, MERCURY,
             JUPITER, SATURN};
@@ -80,7 +86,8 @@ public final class DashaTransitActivation {
             f.put(g, scorer.functional(natal, g));
             n.put(g, scorer.sign(natal, g));
         }
-        return new NatalReading(natal, p.vimshottari().vimshottari(natal, 3), p.ashtakavarga().ashtakavarga(natal), f, n);
+        return new NatalReading(natal, p.vimshottari().vimshottari(natal, 3), p.ashtakavarga().ashtakavarga(natal), f, n,
+                p.charaKarakas().charaKarakas(natal), p.vargas().varga(natal, Varga.D9));
     }
 
     /** @param reasons false skips the reason texts (used for timelines) */
@@ -217,6 +224,13 @@ public final class DashaTransitActivation {
         if (disp != lord) {
             int dh = c.houseOf(disp);
             acc[dh].add(0.3 * w, mix(nr.heat(disp), dh, 0.6, bias), () -> name(disp) + ", dispositor of " + tag + ", sits here");
+            for (int d = 2; d <= 12; d++) {
+                if (AspectRules.strength(disp, d, p.conventions()) < 1) continue;
+                int a = plus(dh, d);
+                int dd = d;
+                acc[a].add(0.3 * w, mix(nr.heat(disp), a, 0.6, bias), () -> name(disp) + ", dispositor of " + tag + ", aspects this house (" + ordinal(dd) + ")");
+            }
+            charaKaraka(nr, disp, 0.2 * w, bias, acc, name(disp) + ", dispositor of " + tag + ",");
             if (lord.isNode()) {
                 // A node gives the results of its dispositor (common reading, no BPHS verse).
                 for (int h : c.housesOwnedBy(disp)) {
@@ -224,8 +238,22 @@ public final class DashaTransitActivation {
                 }
             }
         }
+        charaKaraka(nr, lord, 0.4 * w, bias, acc, tag);
+        int d9 = nr.navamsa().houseOf(lord);
+        acc[d9].add(0.3 * w, mix(hl, d9, 0.6, bias), () -> tag + " sits in the " + ordinal(d9) + " of the navamsa");
         for (int h = 1; h <= 12; h++) {
             if (HOUSE_KARAKA[h - 1] == lord) acc[h].add(0.3 * w, mix(hl, h, 0.6, bias), () -> tag + " is karaka of this house");
+        }
+    }
+
+    /** A planet holding a chara karaka role lights the house of that role (Darakaraka the 7th, and so on). */
+    private static void charaKaraka(NatalReading nr, Graha g, double w, double bias, Acc[] acc, String tag) {
+        CharaKarakas ck = nr.karakas();
+        for (CharaKarakas.Role r : CharaKarakas.Role.values()) {
+            if (!ck.karakas().getOrDefault(r, List.of()).contains(g)) continue;
+            int h = KARAKA_HOUSE[r.ordinal()];
+            String role = r.name().charAt(0) + r.name().substring(1).toLowerCase() + "karaka";
+            acc[h].add(w, mix(nr.heat(g), h, 0.6, bias), () -> tag + " is " + role + ", signifying this house");
         }
     }
 
