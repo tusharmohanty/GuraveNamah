@@ -170,7 +170,7 @@ public final class FiveLayerScorer implements ChartScorer {
     }
 
     /** f: the BPHS ch. 34 per-lagna verdict where stated, else the general rules (model doc layer 4). */
-    double functional(Chart chart, Graha g) {
+    public double functional(Chart chart, Graha g) {
         if (g.isNode()) return 0;
         Lordship l = p.lordship().lordship(chart, g);
         var stated = FunctionalNatureRules.stated(chart.lagnaRashi(), g);
@@ -260,7 +260,7 @@ public final class FiveLayerScorer implements ChartScorer {
     }
 
     /** +1 natural benefic or yogakaraka (always a benefic, Tushar 2026-12-04), -1 otherwise. */
-    double sign(Chart chart, Graha o) {
+    public double sign(Chart chart, Graha o) {
         boolean yk = !o.isNode() && p.lordship().lordship(chart, o).has(Lordship.Role.YOGAKARAKA);
         return yk || p.nature().isBenefic(chart, o) ? 1 : -1;
     }
