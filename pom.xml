@@ -12,5 +12,6 @@
     <modules>
         <module>ephemeris-service</module>
         <module>jyotish-core</module>
+        <module>jyotish-web</module>
     </modules>
 </project>
