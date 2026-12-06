@@ -9,7 +9,7 @@
 <style>
 /* VOICE work tool, calm and exact
    IDEA the North Indian chart as drawn on a horoscope sheet, painted with heat
-   PICTURE the chart itself: outer band of each house = dasha heat, inner diamond = transit heat; a lifetime strip below
+   PICTURE the chart itself: outer band of each house = dasha heat, inner diamond = transit heat; lifetime strips below (dasha, then transit)
    COLOUR white or night ground, ink lines, red #d7301f hot, blue #2b6cb0 cool, saffron accent for "now"
    TYPE Hind 700 + Hind
    LAYOUT laptop: chart left, dasha and house reading right, strip full width under; phone: title, chart, slider, reading */
@@ -53,7 +53,7 @@ button:hover{border-color:var(--soft)}
 button:focus-visible,select:focus-visible,input:focus-visible,#strip:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
-#strip{width:100%;height:236px;display:block;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#strip{width:100%;height:440px;display:block;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .stripbox,.rangebox{position:relative}
 .tip{position:absolute;top:0;left:0;transform:translate(-50%,calc(-100% - 8px));background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;line-height:1.3;padding:5px 10px;border-radius:6px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;z-index:3;font-variant-numeric:tabular-nums}
 .tip.on{opacity:1}
@@ -77,11 +77,16 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 @media(max-width:600px){.timebar{position:sticky;top:0;z-index:2;background:var(--bg);padding-top:6px}}
 @media(prefers-reduced-motion:reduce){#chart path{transition:none!important}}
 #chart path.h{transition:fill .25s,fill-opacity .25s}
+[hidden]{display:none!important}
+.head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:0 0 4px}
+.head h1{margin:0}
+#saved{min-width:220px;max-width:100%}
+.btns{display:flex;flex-wrap:wrap;gap:10px;grid-column:1/-1}
 </style>
 </head>
 <body>
 <main class="band"><div class="wrap">
-  <h1>Dasha and transit heat</h1>
+  <div class="head"><h1>Dasha and transit heat</h1><select id="saved" aria-label="Saved charts" hidden></select></div>
   <p class="sub" id="who">Sample chart, Libra lagna. Red is stressful, blue is supportive, depth of colour is how strongly the house is lit.</p>
 
   <div class="top">
@@ -114,9 +119,9 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
   </div>
 
   <section class="time">
-    <div class="controls" style="margin-bottom:0"><h2 style="font-size:22px;margin:0;margin-right:auto">The whole life, house by house</h2><select id="layer" aria-label="Strip layer"><option value="both">Dasha and transit</option><option value="d">Dasha only</option><option value="t">Transit only</option></select></div>
-    <p class="note" style="margin:0 0 8px">Top rows: mahadashas and antardashas. Below: houses 1 to 12, one column per month. Tap or drag to jump to a date.</p>
-    <div class="stripbox"><canvas id="strip" tabindex="0" aria-label="Lifetime heat strip"></canvas><div class="tip" id="tip"></div></div>
+    <div class="controls" style="margin-bottom:0"><h2 style="font-size:22px;margin:0;margin-right:auto">The whole life, house by house</h2></div>
+    <p class="note" style="margin:0 0 8px">Top rows: mahadashas and antardashas. Then two strips, each with houses 1 to 12 and one column per month: lit by the dasha, then lit by transits. Tap or drag to jump to a date.</p>
+    <div class="stripbox"><canvas id="strip" tabindex="0" aria-label="Lifetime heat strips: dasha above, transit below"></canvas><div class="tip" id="tip"></div></div>
   </section>
 
   <div class="two" style="margin-top:24px">
@@ -128,14 +133,18 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
     <section>
       <h2 style="font-size:22px;margin:0 0 8px">Birth details</h2>
       <form class="form" id="birth">
+        <label class="store" hidden>Name<input id="nm" maxlength="80" autocomplete="off" placeholder="to save this chart"></label>
         <label>Date<input id="bd" type="date" value="1985-07-05"></label>
         <label>Time<input id="bt" type="time" value="10:30"></label>
         <label>Time zone<input id="tz" value="Asia/Kolkata" autocomplete="off"></label>
-        <label>Latitude<input id="lat" inputmode="decimal" value="28.61"></label>
-        <label>Longitude<input id="lon" inputmode="decimal" value="77.21"></label>
+        <label>Latitude<input id="lat" value="28.61" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="28°37′N or 28.6167"></label>
+        <label>Longitude<input id="lon" value="77.21" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="77°13′E or 77.2167"></label>
         <label>Service URL<input id="base" placeholder="blank = this server or sample" autocomplete="off"></label>
-        <button class="primary" type="submit">Load chart</button>
+        <div class="btns"><button class="primary" type="submit">Load chart</button><button type="button" id="save" class="store" hidden>Save</button><button type="button" id="del" class="store" hidden>Delete</button></div>
       </form>
+      <p class="note">Latitude and longitude: degrees and minutes (28°37′N, 28 37 N, 28N37) or decimal degrees (28.6167). A plain 28.37 is decimal, which is 28°22.2′.</p>
+      <p class="note" id="place"></p>
+      <p class="note" id="pmsg" aria-live="polite"></p>
       <p class="note" id="status">Loading...</p>
     </section>
   </div>
@@ -160,7 +169,12 @@ GET /api/activation?...birth...&amp;at=2009-06-01
 
 GET /api/timeline?...birth...&amp;months=1200
 { "start":"1985-07-05T05:00:00Z", "monthSeconds":2629800,
-  "houses":[ [ [dashaA, dashaHeat, transitA, transitHeat], ...12 houses ], ...one row per month ] }</pre>
+  "houses":[ [ [dashaA, dashaHeat, transitA, transitHeat], ...12 houses ], ...one row per month ] }
+
+GET /api/people                                     saved charts, kept on the server
+{ "people":[ {"name":"...","date":"1985-07-05","time":"10:30","tz":"Asia/Kolkata","lat":"28.61","lon":"77.21"}, ... ] }
+POST /api/people   form body name=...&amp;...birth...   save or replace (header X-GuraveNamah: 1)
+DELETE /api/people?name=...                         delete (header X-GuraveNamah: 1)</pre>
   </details>
 </div></main>
 
@@ -281,18 +295,23 @@ async function load(){
     birthMs=new Date($('bd').value+'T'+$('bt').value).getTime();
     natal=sampleNatal();dasha=sampleDasha(natal,birthMs);
     timeline=Array.from({length:1200},(_,m)=>activation(natal,dasha,birthMs+(m+0.5)*MONTH,false).houses);
+    storeUI(false);peopleFrom=null;$('place').textContent='';
     $('status').textContent='Sample data: a made-up Libra chart with approximate planet motion. Run the heat server (jyotish-web) and open the page from it, or enter its address above, to read real positions.';
   }else{
     const q=birthQ();
     $('status').textContent='Loading from the service...';
     try{
       const [n,d,t]=await Promise.all([getJSON(remote+'/api/natal?'+q),getJSON(remote+'/api/dasha?'+q+'&depth=2'),getJSON(remote+'/api/timeline?'+q+'&months=1200')]);
-      natal=n;birthMs=Date.parse(n.birthUtc);dasha={...d,periods:d.periods.map(fixP)};
+      natal=n;birthMs=Date.parse(n.birthUtc);
+      const dms=(v,pos,neg)=>{const a=Math.abs(v);let d=Math.floor(a),m=Math.floor((a-d)*60),sc=Math.round(((a-d)*60-m)*60);if(sc===60){sc=0;m++}if(m===60){m=0;d++}return d+'°'+String(m).padStart(2,'0')+'′'+String(sc).padStart(2,'0')+'″ '+(v<0?neg:pos)};
+      $('place').textContent=n.place?'Place used: '+dms(n.place.lat,'N','S')+', '+dms(n.place.lon,'E','W')+' ('+n.place.lat.toFixed(4)+', '+n.place.lon.toFixed(4)+').':'';dasha={...d,periods:d.periods.map(fixP)};
       timeline=t.houses.map(row=>row.map(v=>({dasha:{a:v[0],heat:v[1]},transit:{a:v[2],heat:v[3]}})));
       $('status').textContent='Live data from the heat service: Swiss Ephemeris positions, Lahiri, mean node, whole-sign houses.';
+      if(peopleFrom!==remote)refreshPeople();
     }catch(e){$('status').textContent='The service did not answer ('+e.message+'). Showing sample data.';$('base').value='';remote=null;return load()}
   }
-  $('who').textContent=(remote?'':'Sample chart, ')+SIGN[natal.lagna.sign-1]+' lagna. Red is stressful, blue is supportive, depth of colour is how strongly the house is lit.';
+  const who=$('nm').value.trim();
+  $('who').textContent=(remote?(who?who+', ':''):'Sample chart, ')+SIGN[natal.lagna.sign-1]+' lagna. Red is stressful, blue is supportive, depth of colour is how strongly the house is lit.';
   const y0=new Date(birthMs).getFullYear();
   $('yr').innerHTML=Array.from({length:100},(_,i)=>`<option>${y0+i}</option>`).join('');
   const nowM=Math.floor((Date.now()-birthMs)/MONTH);
@@ -351,23 +370,29 @@ function drawPanels(act){
     act.transits.map(t=>`<tr><td>${NAME[t.g]}</td><td>${SIGN[t.sign-1]} ${(t.lon%30).toFixed(0)}°</td><td class="n">${t.house}</td><td class="n">${t.bav<0?'':t.bav}</td><td class="n">${t.sav}</td><td>${['RAHU','KETU'].includes(t.g)?'':t.retro?'R':''}</td></tr>`).join('')+'</tbody>';
 }
 
-/* ---------- Lifetime strip ---------- */
+/* ---------- Lifetime strips: dasha above, transit below, never blended ---------- */
 const strip=$('strip');
+const STRIP={L:26,top:40,lab:20,gap:12};
 function drawStrip(){
   if(!timeline)return;
   const dpr=window.devicePixelRatio||1,W=strip.clientWidth,H=strip.clientHeight;
   strip.width=W*dpr;strip.height=H*dpr;const x=strip.getContext('2d');x.scale(dpr,dpr);
   const ink=getComputedStyle(document.body).color,soft=getComputedStyle($('status')).color,acc=getComputedStyle($('acckey')).color;
-  const L=26,top=40,rh=(H-top-2)/12,cw=(W-L)/1200,end=birthMs+1200*MONTH,X=ms=>L+(ms-birthMs)/(end-birthMs)*(W-L);
+  const {L,top,lab,gap}=STRIP,rh=(H-top-2*lab-gap-2)/24,cw=(W-L)/1200,end=birthMs+1200*MONTH,X=ms=>L+(ms-birthMs)/(end-birthMs)*(W-L);
   x.font='600 13px Hind, system-ui, sans-serif';x.textBaseline='middle';
   let alt=0;
   dasha.periods.forEach(p=>{const a=Math.max(X(p.start),L),b=Math.min(X(p.end),W);if(b<=a)return;
     x.fillStyle=alt++%2?'rgba(128,128,128,.28)':'rgba(128,128,128,.14)';x.fillRect(a,0,b-a-1,22);
     x.fillStyle=ink;const nm=b-a>70?NAME[p.lords[0]]:AB[p.lords[0]];if(b-a>22)x.fillText(nm,a+4,11);
     p.sub.forEach((s,k)=>{const c=Math.max(X(s.start),L),d=Math.min(X(s.end),W);if(d>c){x.fillStyle=k%2?'rgba(128,128,128,.35)':'rgba(128,128,128,.15)';x.fillRect(c,25,d-c,10)}})});
-  for(let m=0;m<1200;m++)for(let h=0;h<12;h++){const v=timeline[m][h],ly=$('layer').value,wd=ly==='t'?0:ly==='d'?1:0.6,wt=1-wd,a=wd*v.dasha.a+wt*v.transit.a,heat=a?(wd*v.dasha.a*v.dasha.heat+wt*v.transit.a*v.transit.heat)/a:0;
-    x.fillStyle=`rgba(${heatRGB(heat).join(',')},${(0.05+0.95*a).toFixed(2)})`;x.fillRect(L+m*cw,top+h*rh,cw+0.6,rh-1)}
-  x.fillStyle=soft;x.textAlign='right';for(let h=0;h<12;h++)if(rh>=13||h%2===0)x.fillText(h+1,L-6,top+h*rh+rh/2);x.textAlign='left';
+  [['dasha','Lit by the dasha'],['transit','Lit by transits']].forEach(([key,title],i)=>{
+    const y0=top+lab+i*(12*rh+gap+lab);
+    x.fillStyle=ink;x.textAlign='left';x.fillText(title,L,y0-lab/2);
+    for(let m=0;m<1200;m++)for(let h=0;h<12;h++){const v=timeline[m][h][key];
+      x.fillStyle=`rgba(${heatRGB(v.heat).join(',')},${(0.05+0.95*v.a).toFixed(2)})`;x.fillRect(L+m*cw,y0+h*rh,cw+0.6,rh-1)}
+    x.fillStyle=soft;x.textAlign='right';for(let h=0;h<12;h++)if(rh>=13||h%2===0)x.fillText(h+1,L-6,y0+h*rh+rh/2);
+  });
+  x.textAlign='left';
   const cx=X(birthMs+(cur+0.5)*MONTH);x.strokeStyle=acc;x.lineWidth=3;x.beginPath();x.moveTo(cx,0);x.lineTo(cx,H);x.stroke();
 }
 const ro=new ResizeObserver(()=>drawStrip());ro.observe(strip);
@@ -419,9 +444,55 @@ $('today').addEventListener('click',()=>setMonth(clip(Math.floor((Date.now()-bir
 let timer=null;
 $('play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='Play';return}
   $('play').textContent='Pause';timer=setInterval(()=>{if(cur>=1199){clearInterval(timer);timer=null;$('play').textContent='Play';return}setMonth(cur+1)},300)});
-$('layer').addEventListener('change',drawStrip);
 $('birth').addEventListener('submit',e=>{e.preventDefault();sel=null;load()});
-load();
+
+/* ---------- Saved charts: GET, POST and DELETE /api/people on the heat server ---------- */
+let people=[],peopleFrom=null,armed=null,armT=null;
+const LAST='guravenamah.last';
+const remember=n=>{try{n?localStorage.setItem(LAST,n):localStorage.removeItem(LAST)}catch(e){}};
+const recall=()=>{try{return localStorage.getItem(LAST)}catch(e){return null}};
+const pmsg=t=>$('pmsg').textContent=t;
+const same=(a,b)=>a.toLowerCase()===b.toLowerCase();
+async function peopleReq(method,body,qs=''){
+  const h=method==='GET'?{}:{'X-GuraveNamah':'1'};if(body)h['Content-Type']='application/x-www-form-urlencoded';
+  const r=await fetch(remote+'/api/people'+qs,{method,headers:h,body,cache:'no-store'});
+  const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
+function storeUI(on){$('saved').hidden=!on;document.querySelectorAll('.store').forEach(el=>el.hidden=!on);if(!on)pmsg('')}
+function fillSaved(){const n=$('nm').value.trim();
+  $('saved').innerHTML=`<option value="">${people.length?'Saved charts':'No saved charts yet'}</option>`+
+    people.map(p=>`<option value="${esc(p.name)}"${same(p.name,n)?' selected':''}>${esc(p.name)}</option>`).join('')}
+async function refreshPeople(){
+  if(!remote){storeUI(false);return}
+  try{people=(await peopleReq('GET')).people;peopleFrom=remote;fillSaved();storeUI(true)}
+  catch(e){people=[];peopleFrom=null;storeUI(false)}
+}
+function fill(p){$('nm').value=p.name;$('bd').value=p.date;$('bt').value=p.time;$('tz').value=p.tz;$('lat').value=p.lat;$('lon').value=p.lon}
+$('saved').addEventListener('change',e=>{const p=people.find(x=>x.name===e.target.value);if(!p)return;
+  fill(p);remember(p.name);pmsg('');sel=null;load()});
+$('save').addEventListener('click',async()=>{
+  const name=$('nm').value.trim();if(!name){pmsg('Type a name to save this chart.');$('nm').focus();return}
+  const body=birthQ();body.set('name',name);
+  try{const existed=people.some(p=>same(p.name,name));const p=await peopleReq('POST',body);
+    $('nm').value=p.name;remember(p.name);await refreshPeople();pmsg((existed?'Updated ':'Saved ')+'“'+p.name+'”.');sel=null;load()}
+  catch(e){pmsg('Not saved: '+e.message)}
+});
+const disarm=()=>{armed=null;clearTimeout(armT);$('del').textContent='Delete'};
+$('del').addEventListener('click',async()=>{
+  const name=$('nm').value.trim(),p=people.find(x=>same(x.name,name));
+  if(!p){disarm();pmsg(name?'No saved chart is called “'+name+'”.':'Choose a saved chart to delete it.');return}
+  if(armed!==p.name){armed=p.name;$('del').textContent='Tap again to delete “'+p.name+'”';clearTimeout(armT);armT=setTimeout(disarm,4000);return}
+  disarm();
+  try{await peopleReq('DELETE',null,'?name='+encodeURIComponent(p.name));if(recall()===p.name)remember(null);
+    $('nm').value='';await refreshPeople();pmsg('Deleted “'+p.name+'”.')}
+  catch(e){pmsg('Not deleted: '+e.message)}
+});
+
+/* Start: open on the last saved chart that was loaded on this device */
+(async()=>{
+  remote=$('base').value.trim().replace(/\/$/,'')||await probe();
+  if(remote){await refreshPeople();const p=people.find(x=>x.name===recall());if(p)fill(p)}
+  load();
+})();
 }
 </script>
 </body>

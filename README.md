@@ -36,6 +36,9 @@ Then open `http://<machine>:8080/` in a browser (on an iPad, use the machine's I
 | `--status` | show what is running |
 | `--stop` | stop it |
 
+Birth details saved by name in the viewer are kept in `~/.guravenamah/people.tsv` on the machine running it (outside the
+repository, kept across redeploys). Anyone on the same network who can open the viewer can also read that list.
+
 Run `./deploy.sh` again after `git pull` to redeploy. The endpoints are listed in [`jyotish-web/README.md`](jyotish-web/README.md).
 
 ## Build

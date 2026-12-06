@@ -17,6 +17,8 @@ SWE_LIB=ephemeris-service/build/native/libswejni.so SWE_EPHE_PATH=ephemeris-serv
   java -jar jyotish-web/target/jyotish-web-0.1.0.jar
 ```
 
+On macOS the library is `libswejni.dylib` instead of `libswejni.so`; the Maven build picks the right name by itself.
+
 Open http://localhost:8080/. Or with Docker: `docker build -f jyotish-web/Dockerfile -t guravenamah/jyotish-web .`
 then `docker run -p 8080:8080 guravenamah/jyotish-web`.
 
@@ -25,7 +27,10 @@ address is typed into the form.
 
 ## Endpoints
 
-All take the birth as `date=YYYY-MM-DD&time=HH:MM[:SS]&tz=<IANA zone or +05:30>&lat=<N+>&lon=<E+>`.
+All take the birth as `date=YYYY-MM-DD&time=HH:MM[:SS]&tz=<IANA zone or +05:30>&lat=<N+>&lon=<E+>`. Latitude and
+longitude are decimal degrees (`28.6167`, south and west negative) or degrees and minutes as horoscopes write them
+(`28°37'N`, `28 37 N`, `28N37`, seconds optional). A plain `28.37` is always decimal, which is 28°22.2', not 28°37'.
+`/api/natal` returns the place it used as `"place": {"lat": ..., "lon": ...}` in decimal degrees.
 
 | Endpoint | Extra parameters | Returns |
 |---|---|---|
@@ -33,6 +38,24 @@ All take the birth as `date=YYYY-MM-DD&time=HH:MM[:SS]&tz=<IANA zone or +05:30>&
 | `GET /api/dasha` | `depth` 1..3 (default 2) | Vimshottari periods with start and end instants |
 | `GET /api/activation` | `at` (date or instant) | running MD/AD/PD, lord relations, per-house dasha and transit heat with reasons, transits |
 | `GET /api/timeline` | `months` (default 1200) | per month from birth, per house: dasha activation, dasha heat, transit activation, transit heat |
+
+## Saved charts
+
+The page can keep birth details under a name: type a name next to the birth details and press Save; the
+**Saved charts** list beside the title loads one, and the page reopens on the last one loaded on that device.
+
+They are stored on the server in one tab-separated file, `PEOPLE_FILE` (default `~/.guravenamah/people.tsv`;
+`deploy.sh` mounts `~/.guravenamah` into the container as `/data`), never in the repository.
+
+| Endpoint | Parameters | Does |
+|---|---|---|
+| `GET /api/people` | | lists the saved charts, sorted by name |
+| `POST /api/people` | form body: `name` and the birth fields | saves, or replaces the chart with that name (ignoring case); refused unless the chart can be built |
+| `DELETE /api/people` | `name` | deletes it |
+
+POST and DELETE need the header `X-GuraveNamah: 1`, and `/api/people` sends no CORS header, so other web pages
+open in the same browser can neither read nor change the list. Anyone who can reach the port directly can read
+it, so keep the server on a network you trust.
 
 ## Private charts
 

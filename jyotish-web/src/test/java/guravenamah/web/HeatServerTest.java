@@ -5,26 +5,31 @@ import guravenamah.ephemeris.SwissEph;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The page and the four endpoints, on the BPHS Pindayu example chart (Santhanam vol 1). */
+/** The page, the four endpoints and the saved charts, on the BPHS Pindayu example chart (Santhanam vol 1). */
 class HeatServerTest {
     static final String BIRTH = "date=1944-05-21&time=19:01:15&tz=Asia/Kolkata&lat=13.6667&lon=79.3333";
     static HttpServer server;
     static String base;
     static final HttpClient http = HttpClient.newBuilder().proxy(HttpClient.Builder.NO_PROXY).build();
+    @TempDir
+    static Path dir;
 
     @BeforeAll
     static void start() throws Exception {
         SwissEph.init(Path.of(System.getProperty("swe.lib")), Path.of(System.getProperty("swe.ephe")));
-        server = new HeatServer().start(0);
+        server = new HeatServer(dir.resolve("saved/people.tsv")).start(0);
         base = "http://localhost:" + server.getAddress().getPort();
     }
 
@@ -78,9 +83,66 @@ class HeatServerTest {
     }
 
     @Test
+    void degreesAndMinutes() throws Exception {
+        // 13°40'N 79°20'E is the same place as 13.6667 / 79.3333 to within 0.0001°
+        String dm = "date=1944-05-21&time=19:01:15&tz=Asia/Kolkata&lat=13%C2%B040%E2%80%B2N&lon=79E20";
+        HttpResponse<String> r = get("/api/natal?" + dm);
+        assertEquals(200, r.statusCode(), r.body());
+        assertTrue(r.body().endsWith(",\"place\":{\"lat\":13.666667,\"lon\":79.333333}}"), r.body());
+        HttpResponse<String> bad = get("/api/natal?date=1944-05-21&time=19:01:15&tz=Asia/Kolkata&lat=79E20&lon=79E20");
+        assertEquals(400, bad.statusCode());
+        assertTrue(bad.body().contains("latitude takes N or S"), bad.body());
+    }
+
+    @Test
     void missingParameter() throws Exception {
         HttpResponse<String> r = get("/api/natal?date=1944-05-21");
         assertEquals(400, r.statusCode());
         assertTrue(r.body().contains("missing parameter"));
+    }
+
+    static HttpResponse<String> change(String method, String path, String body, boolean header) throws Exception {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(base + path))
+                .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body))
+                .header("Content-Type", "application/x-www-form-urlencoded");
+        if (header) b.header("X-GuraveNamah", "1");
+        return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void savedCharts() throws Exception {
+        HttpResponse<String> empty = get("/api/people");
+        assertEquals(200, empty.statusCode(), empty.body());
+        assertEquals("{\"people\":[]}", empty.body());
+        assertTrue(empty.headers().firstValue("Access-Control-Allow-Origin").isEmpty(), "other sites must not read the list");
+
+        // Without the custom header (what a cross-site form would send) nothing changes
+        assertEquals(403, change("POST", "/api/people", "name=Pindayu&" + BIRTH, false).statusCode());
+
+        HttpResponse<String> saved = change("POST", "/api/people", "name=Pindayu+example&" + BIRTH, true);
+        assertEquals(200, saved.statusCode(), saved.body());
+        assertEquals(200, change("POST", "/api/people", "name=Another&date=1985-07-05&time=10:30&tz=%2B05:30&lat=28.61&lon=77.21", true).statusCode());
+        // Degrees and minutes are kept as typed
+        assertEquals(200, change("POST", "/api/people", "name=Minutes&date=1985-07-05&time=10:30&tz=%2B05:30&lat=28%C2%B037%E2%80%B2N&lon=77E13", true).statusCode());
+        assertTrue(get("/api/people").body().contains("{\"name\":\"Minutes\",\"date\":\"1985-07-05\",\"time\":\"10:30\",\"tz\":\"+05:30\",\"lat\":\"28°37′N\",\"lon\":\"77E13\"}"));
+        assertEquals(200, change("DELETE", "/api/people?name=Minutes", null, true).statusCode());
+        // Same name in another case replaces the entry
+        assertEquals(200, change("POST", "/api/people", "name=another&date=1985-07-06&time=10:30&tz=%2B05:30&lat=28.61&lon=77.21", true).statusCode());
+
+        String list = get("/api/people").body();
+        assertEquals("{\"people\":[{\"name\":\"another\",\"date\":\"1985-07-06\",\"time\":\"10:30\",\"tz\":\"+05:30\",\"lat\":\"28.61\",\"lon\":\"77.21\"},"
+                + "{\"name\":\"Pindayu example\",\"date\":\"1944-05-21\",\"time\":\"19:01:15\",\"tz\":\"Asia/Kolkata\",\"lat\":\"13.6667\",\"lon\":\"79.3333\"}]}", list);
+        assertTrue(Files.readString(dir.resolve("saved/people.tsv"), StandardCharsets.UTF_8).startsWith("name\tdate\ttime\ttz\tlat\tlon\n"));
+
+        // Birth details that cannot make a chart are refused
+        assertEquals(400, change("POST", "/api/people", "name=Bad&date=1985-07-05&time=10:30&tz=Asia/Kolkata&lat=95&lon=77.21", true).statusCode());
+        assertEquals(400, change("POST", "/api/people", "name=Bad&date=1985-13-05&time=10:30&tz=Asia/Kolkata&lat=28&lon=77.21", true).statusCode());
+        assertEquals(400, change("POST", "/api/people", "name=Tab%09name&" + BIRTH, true).statusCode());
+        assertEquals(400, change("POST", "/api/people", BIRTH, true).statusCode());
+
+        assertEquals(403, change("DELETE", "/api/people?name=another", null, false).statusCode());
+        assertEquals(200, change("DELETE", "/api/people?name=ANOTHER", null, true).statusCode());
+        assertEquals(404, change("DELETE", "/api/people?name=another", null, true).statusCode());
+        assertTrue(get("/api/people").body().startsWith("{\"people\":[{\"name\":\"Pindayu example\""));
     }
 }

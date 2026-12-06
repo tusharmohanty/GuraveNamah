@@ -47,14 +47,28 @@ import java.util.concurrent.Executors;
  * GET /api/dasha?...birth...[&amp;depth=2]          Vimshottari, depth 1..3
  * GET /api/activation?...birth...&amp;at=2009-06-15[T12:00:00Z]
  * GET /api/timeline?...birth...[&amp;months=1200]    one column per month from birth
+ * GET    /api/people                              saved charts, by name
+ * POST   /api/people   (form body: name + birth)  save or replace one; needs header X-GuraveNamah: 1
+ * DELETE /api/people?name=                         delete one; needs header X-GuraveNamah: 1
  * GET /health
  * </pre>
- * Environment: PORT (8080), SWE_LIB, SWE_EPHE_PATH, as for the ephemeris service.
+ * lat and lon take decimal degrees or degrees and minutes as horoscopes write them (28°37'N, 28 37 N, 28N37): see
+ * {@link Coordinates}. /api/natal echoes the place it used, in decimal degrees.
+ * <p>
+ * Environment: PORT (8080), SWE_LIB, SWE_EPHE_PATH, as for the ephemeris service, and PEOPLE_FILE for the saved
+ * charts (default ~/.guravenamah/people.tsv).
+ * <p>
+ * The saved charts are real people's birth data. /api/people sends no CORS header, so other web pages open in the
+ * same browser cannot read the list, and changes need the custom header, which a cross-site form cannot send.
+ * Anyone who can reach the port directly can still read it: keep the server on a trusted network.
  */
 public final class HeatServer {
     /** Dasha month for the slider and timeline: a Julian year / 12. */
     public static final Duration MONTH = Duration.ofSeconds((long) (365.25 * 86400 / 12));
     private static final int CACHE = 32;
+
+    private static final String CHANGE_HEADER = "X-GuraveNamah";
+    private static final int MAX_NAME = 80;
 
     private final Parashari p = Parashari.standard();
     private final DashaTransitActivation activation = new DashaTransitActivation(p);
@@ -64,24 +78,38 @@ public final class HeatServer {
             return size() > CACHE;
         }
     };
+    private final PeopleStore people;
+
+    public HeatServer(Path peopleFile) {
+        this.people = new PeopleStore(peopleFile);
+    }
 
     public static void main(String[] args) throws IOException {
         String lib = System.getenv("SWE_LIB");
         String ephe = System.getenv().getOrDefault("SWE_EPHE_PATH", "/opt/swisseph/ephe");
         SwissEph.init(lib == null ? null : Path.of(lib), Path.of(ephe));
         int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
-        new HeatServer().start(port);
-        System.out.println("Heat viewer on http://localhost:" + port + "/");
+        String file = System.getenv("PEOPLE_FILE");
+        HeatServer server = new HeatServer(file != null && !file.isBlank() ? Path.of(file)
+                : Path.of(System.getProperty("user.home"), ".guravenamah", "people.tsv"));
+        server.start(port);
+        System.out.println("Heat viewer on http://localhost:" + port + "/, saved charts in " + server.people.file());
     }
 
     public HttpServer start(int port) throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
         server.createContext("/", this::page);
         server.createContext("/health", ex -> send(ex, 200, Map.of("status", "ok")));
-        server.createContext("/api/natal", ex -> api(ex, q -> natal(read(q))));
+        server.createContext("/api/natal", ex -> api(ex, q -> {
+            Map<String, Object> out = natal(read(q));
+            out.put("place", ordered("lat", round(Coordinates.latitude(required(q, "lat")), 6),
+                    "lon", round(Coordinates.longitude(required(q, "lon")), 6)));
+            return out;
+        }));
         server.createContext("/api/dasha", ex -> api(ex, q -> dasha(read(q), Integer.parseInt(q.getOrDefault("depth", "2")))));
         server.createContext("/api/activation", ex -> api(ex, q -> activation(read(q), instant(required(q, "at")))));
         server.createContext("/api/timeline", ex -> api(ex, q -> timeline(read(q), Integer.parseInt(q.getOrDefault("months", "1200")))));
+        server.createContext("/api/people", this::people);
         server.setExecutor(Executors.newFixedThreadPool(4));
         server.start();
         return server;
@@ -186,6 +214,61 @@ public final class HeatServer {
         return out;
     }
 
+    // ---- Saved charts ----
+
+    private void people(HttpExchange ex) throws IOException {
+        String method = ex.getRequestMethod();
+        try {
+            if ("GET".equals(method)) {
+                send(ex, 200, Map.of("people", people.list().stream().map(PeopleStore.Person::json).toList()), false);
+                return;
+            }
+            if (!"POST".equals(method) && !"DELETE".equals(method)) {
+                send(ex, 405, Map.of("error", "use GET, POST or DELETE"), false);
+                return;
+            }
+            if (!"1".equals(ex.getRequestHeaders().getFirst(CHANGE_HEADER))) {
+                send(ex, 403, Map.of("error", "changes need the header " + CHANGE_HEADER + ": 1"), false);
+                return;
+            }
+            if ("POST".equals(method)) {
+                String body;
+                try (InputStream in = ex.getRequestBody()) {
+                    body = new String(in.readNBytes(4096), StandardCharsets.UTF_8);
+                }
+                PeopleStore.Person person = person(query(body));
+                people.save(person);
+                send(ex, 200, person.json(), false);
+            } else {
+                String name = required(query(ex.getRequestURI().getRawQuery()), "name").strip();
+                if (people.delete(name)) send(ex, 200, Map.of("deleted", name), false);
+                else send(ex, 404, Map.of("error", "no saved chart is called " + name), false);
+            }
+        } catch (SwissEphException e) {
+            send(ex, 422, Map.of("error", e.getMessage()), false);
+        } catch (IOException e) {
+            send(ex, 500, Map.of("error", "could not read or write the saved charts: " + e.getMessage()), false);
+        } catch (RuntimeException e) {
+            send(ex, 400, Map.of("error", String.valueOf(e.getMessage())), false);
+        }
+    }
+
+    /** Checks a chart to save: a usable name, and birth details the chart can actually be built from. */
+    PeopleStore.Person person(Map<String, String> q) {
+        String name = required(q, "name").strip();
+        if (name.length() > MAX_NAME) throw new IllegalArgumentException("name is longer than " + MAX_NAME + " characters");
+        String[] keys = {"date", "time", "tz", "lat", "lon"};
+        String[] v = new String[keys.length];
+        for (int i = 0; i < keys.length; i++) v[i] = required(q, keys[i]).strip();
+        for (String s : List.of(name, v[0], v[1], v[2], v[3], v[4])) {
+            if (s.chars().anyMatch(Character::isISOControl)) throw new IllegalArgumentException("tabs and line breaks are not allowed");
+        }
+        Map<String, String> birth = new HashMap<>();
+        for (int i = 0; i < keys.length; i++) birth.put(keys[i], v[i]);
+        read(birth);   // throws on a bad date, time, zone or place
+        return new PeopleStore.Person(name, v[0], v[1], v[2], v[3], v[4]);
+    }
+
     // ---- Helpers ----
 
     private static Map<String, Object> period(Dasa d, int depth) {
@@ -227,7 +310,7 @@ public final class HeatServer {
 
     NatalReading read(Map<String, String> q) {
         BirthData b = new BirthData(null, LocalDate.parse(required(q, "date")), LocalTime.parse(required(q, "time")),
-                required(q, "tz"), Double.parseDouble(required(q, "lat")), Double.parseDouble(required(q, "lon")), null);
+                required(q, "tz"), Coordinates.latitude(required(q, "lat")), Coordinates.longitude(required(q, "lon")), null);
         String key = b.date() + "|" + b.time() + "|" + b.timeZone() + "|" + b.latitude() + "|" + b.longitude();
         synchronized (cache) {
             NatalReading nr = cache.get(key);
@@ -306,9 +389,15 @@ public final class HeatServer {
     }
 
     private static void send(HttpExchange ex, int status, Map<String, ?> body) throws IOException {
+        send(ex, status, body, true);
+    }
+
+    /** @param open whether any web page may read the response (CORS); false for the saved charts. */
+    private static void send(HttpExchange ex, int status, Map<String, ?> body, boolean open) throws IOException {
         byte[] bytes = Json.write(new LinkedHashMap<>(body)).getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
-        ex.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
+        if (open) ex.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
+        else ex.getResponseHeaders().set("Cache-Control", "no-store");
         ex.sendResponseHeaders(status, bytes.length);
         try (OutputStream os = ex.getResponseBody()) {
             os.write(bytes);
