@@ -18,10 +18,12 @@ Needs a C compiler, git, JDK 21 and Maven.
 
 ```sh
 cd ephemeris-service
-./native/build.sh          # clones the pinned release into build/native, builds libswejni.so, copies .se1 files
+./native/build.sh          # clones the pinned release into build/native, builds libswejni.so (.dylib on macOS), copies .se1 files
 mvn package                # compiles and runs the tests against build/native
 SWE_LIB=build/native/libswejni.so SWE_EPHE_PATH=build/native/ephe java -jar target/ephemeris-service-0.1.0.jar
 ```
+
+On macOS use `libswejni.dylib` in `SWE_LIB`; `mvn package` picks the right name for the tests by itself.
 
 ## Docker
 

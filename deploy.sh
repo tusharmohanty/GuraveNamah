@@ -9,6 +9,9 @@
 #   ./deploy.sh --stop          stop whatever this script started
 #   ./deploy.sh --status        show what is running
 #
+# Saved charts (names with birth details) are kept outside the repository, in ~/.guravenamah/people.tsv, in both
+# modes, and survive redeploys. Override the folder with GURAVENAMAH_DATA.
+#
 # Then open http://<host>:<port>/ (an iPad on the same network can use the machine's IP address).
 set -euo pipefail
 
@@ -25,6 +28,7 @@ run_dir="$root/.run"
 pid_file="$run_dir/jyotish-web.pid"
 log_file="$run_dir/jyotish-web.log"
 native="$root/ephemeris-service/build/native"
+data_dir="${GURAVENAMAH_DATA:-$HOME/.guravenamah}"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -34,7 +38,7 @@ while [ $# -gt 0 ]; do
     --skip-tests) tests=false ;;
     --stop) action=stop ;;
     --status) action=status ;;
-    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1 (try --help)" >&2; exit 2 ;;
   esac
   shift
@@ -77,13 +81,17 @@ if [ "$mode" = auto ]; then
 fi
 
 stop_all
+mkdir -p "$data_dir" && chmod 700 "$data_dir"
 
 if [ "$mode" = docker ]; then
   docker_ok || { echo "Docker is not available (install it or use --java)." >&2; exit 1; }
   echo "Building image $image (first build takes a few minutes: Swiss Ephemeris, Maven, tests)..."
   docker build -f jyotish-web/Dockerfile -t "$image" .
-  docker run -d --name "$container" --restart unless-stopped -p "$port:8080" "$image" >/dev/null
+  # Runs as your user so the saved-charts file in $data_dir stays yours
+  docker run -d --name "$container" --restart unless-stopped -p "$port:8080" \
+    --user "$(id -u):$(id -g)" -v "$data_dir:/data" "$image" >/dev/null
   wait_healthy
+  echo "Saved charts: $data_dir/people.tsv"
   echo "Logs: docker logs -f $container    Stop: ./deploy.sh --stop"
   exit 0
 fi
@@ -105,8 +113,9 @@ echo "Building with Maven..."
 if [ "$tests" = true ]; then mvn -B -q install; else mvn -B -q install -DskipTests; fi
 
 mkdir -p "$run_dir"
-SWE_LIB="$lib" SWE_EPHE_PATH="$native/ephe" PORT="$port" \
+SWE_LIB="$lib" SWE_EPHE_PATH="$native/ephe" PEOPLE_FILE="$data_dir/people.tsv" PORT="$port" \
   nohup java -jar jyotish-web/target/jyotish-web-0.1.0.jar >"$log_file" 2>&1 &
 echo $! >"$pid_file"
 wait_healthy
+echo "Saved charts: $data_dir/people.tsv"
 echo "Logs: $log_file    Stop: ./deploy.sh --stop"
