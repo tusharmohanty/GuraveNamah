@@ -52,6 +52,8 @@ import java.util.concurrent.Executors;
  * GET    /api/people                              saved charts, by name
  * POST   /api/people   (form body: name + birth)  save or replace one; needs header X-GuraveNamah: 1
  * DELETE /api/people?name=                         delete one; needs header X-GuraveNamah: 1
+ * GET, POST, DELETE /api/families                 the same for families: a name, and the names of saved charts as
+ *                                                 husband, wife, child.1, child.2, ...
  * GET /health
  * </pre>
  * lat and lon take decimal degrees or degrees and minutes as horoscopes write them (28°37'N, 28 37 N, 28N37): see
@@ -60,15 +62,16 @@ import java.util.concurrent.Executors;
  * Environment: PORT (8080), SWE_LIB, SWE_EPHE_PATH, as for the ephemeris service, and PEOPLE_FILE for the saved
  * charts (default ~/.guravenamah/people.tsv).
  * <p>
- * The saved charts are real people's birth data. /api/people sends no CORS header, so other web pages open in the
- * same browser cannot read the list, and changes need the custom header, which a cross-site form cannot send.
+ * The saved charts and families are real people's data. /api/people and /api/families send no CORS header, so other
+ * web pages open in the same browser cannot read the lists, and changes need the custom header, which a cross-site form
+ * cannot send.
  * Anyone who can reach the port directly can still read it: keep the server on a trusted network.
  */
 public final class HeatServer {
     private static final int CACHE = 32;
 
     private static final String CHANGE_HEADER = "X-GuraveNamah";
-    private static final int MAX_NAME = 80;
+    private static final int MAX_NAME = 80, MAX_CHILDREN = 20, MAX_BODY = 32768;
 
     private final ChartReader reader = new ChartReader();
     private final Map<String, NatalReading> cache = new LinkedHashMap<>(16, 0.75f, true) {
@@ -78,9 +81,11 @@ public final class HeatServer {
         }
     };
     private final PeopleStore people;
+    private final FamilyStore families;
 
     public HeatServer(Path peopleFile) {
         this.people = new PeopleStore(peopleFile);
+        this.families = new FamilyStore(people.file().resolveSibling("families.tsv"));
     }
 
     public static void main(String[] args) throws IOException {
@@ -109,7 +114,8 @@ public final class HeatServer {
         server.createContext("/api/activation", ex -> api(ex, q -> activation(read(q), instant(required(q, "at")))));
         server.createContext("/api/timeline", ex -> api(ex, q -> timeline(read(q), Integer.parseInt(q.getOrDefault("months", "1200")))));
         server.createContext("/api/match/nadi", ex -> api(ex, q -> nadi(reader.nadiMatch(partner(q, "husband"), partner(q, "wife")))));
-        server.createContext("/api/people", this::people);
+        server.createContext("/api/people", ex -> saved(ex, savedPeople));
+        server.createContext("/api/families", ex -> saved(ex, savedFamilies));
         server.setExecutor(Executors.newFixedThreadPool(4));
         server.start();
         return server;
@@ -121,6 +127,7 @@ public final class HeatServer {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("birthUtc", nr.birth().toString());
         out.put("lagna", ordered("sign", nr.chart().lagnaRashi().number(), "deg", round(nr.chart().lagna().degreeInSign(), 2)));
+        out.put("janma", janma(nr.chart().janmaNakshatra()));
         List<Object> houses = new ArrayList<>(12);
         for (Bhava b : nr.chart().bhavas()) {
             houses.add(ordered("house", b.number(), "sign", b.rashi().number(),
@@ -244,13 +251,83 @@ public final class HeatServer {
         }
     }
 
-    // ---- Saved charts ----
+    // ---- Saved charts and families ----
 
-    private void people(HttpExchange ex) throws IOException {
+    /** A saved list as it is served: the same requests for charts and for families. */
+    private interface Saved {
+        Map<String, Object> list() throws IOException;
+
+        Map<String, Object> save(Map<String, String> q) throws IOException;
+
+        boolean delete(String name) throws IOException;
+
+        /** "chart" or "family", for messages. */
+        String what();
+    }
+
+    /** A change that is refused because something else depends on what it would change. */
+    private static final class InUse extends RuntimeException {
+        InUse(String message) {
+            super(message);
+        }
+    }
+
+    private final Saved savedPeople = new Saved() {
+        @Override
+        public Map<String, Object> list() throws IOException {
+            return Map.of("people", people.list().stream().map(PeopleStore.Person::json).toList());
+        }
+
+        @Override
+        public Map<String, Object> save(Map<String, String> q) throws IOException {
+            PeopleStore.Person person = person(q);
+            people.save(person);
+            return person.json();
+        }
+
+        @Override
+        public boolean delete(String name) throws IOException {
+            for (FamilyStore.Family f : families.list()) {
+                if (f.has(name)) throw new InUse(name + " is in the family " + f.name() + ": take them out of it, or delete the family, first");
+            }
+            return people.delete(name);
+        }
+
+        @Override
+        public String what() {
+            return "chart";
+        }
+    };
+
+    private final Saved savedFamilies = new Saved() {
+        @Override
+        public Map<String, Object> list() throws IOException {
+            return Map.of("families", families.list().stream().map(FamilyStore.Family::json).toList());
+        }
+
+        @Override
+        public Map<String, Object> save(Map<String, String> q) throws IOException {
+            FamilyStore.Family family = family(q);
+            families.save(family);
+            return family.json();
+        }
+
+        @Override
+        public boolean delete(String name) throws IOException {
+            return families.delete(name);
+        }
+
+        @Override
+        public String what() {
+            return "family";
+        }
+    };
+
+    private void saved(HttpExchange ex, Saved s) throws IOException {
         String method = ex.getRequestMethod();
         try {
             if ("GET".equals(method)) {
-                send(ex, 200, Map.of("people", people.list().stream().map(PeopleStore.Person::json).toList()), false);
+                send(ex, 200, s.list(), false);
                 return;
             }
             if (!"POST".equals(method) && !"DELETE".equals(method)) {
@@ -261,36 +338,68 @@ public final class HeatServer {
                 send(ex, 403, Map.of("error", "changes need the header " + CHANGE_HEADER + ": 1"), false);
                 return;
             }
-            if ("POST".equals(method)) {
-                String body;
-                try (InputStream in = ex.getRequestBody()) {
-                    body = new String(in.readNBytes(4096), StandardCharsets.UTF_8);
+            synchronized (people) {   // a family and its members' charts change one at a time
+                if ("POST".equals(method)) {
+                    byte[] body;
+                    try (InputStream in = ex.getRequestBody()) {
+                        body = in.readNBytes(MAX_BODY + 1);
+                    }
+                    if (body.length > MAX_BODY) throw new IllegalArgumentException("the request is too long");
+                    send(ex, 200, s.save(query(new String(body, StandardCharsets.UTF_8))), false);
+                } else {
+                    String name = required(query(ex.getRequestURI().getRawQuery()), "name").strip();
+                    if (s.delete(name)) send(ex, 200, Map.of("deleted", name), false);
+                    else send(ex, 404, Map.of("error", "no saved " + s.what() + " is called " + name), false);
                 }
-                PeopleStore.Person person = person(query(body));
-                people.save(person);
-                send(ex, 200, person.json(), false);
-            } else {
-                String name = required(query(ex.getRequestURI().getRawQuery()), "name").strip();
-                if (people.delete(name)) send(ex, 200, Map.of("deleted", name), false);
-                else send(ex, 404, Map.of("error", "no saved chart is called " + name), false);
             }
         } catch (SwissEphException e) {
             send(ex, 422, Map.of("error", e.getMessage()), false);
+        } catch (InUse e) {
+            send(ex, 409, Map.of("error", e.getMessage()), false);
         } catch (IOException e) {
-            send(ex, 500, Map.of("error", "could not read or write the saved charts: " + e.getMessage()), false);
+            send(ex, 500, Map.of("error", "could not read or write the saved list: " + e.getMessage()), false);
         } catch (RuntimeException e) {
             send(ex, 400, Map.of("error", String.valueOf(e.getMessage())), false);
         }
     }
 
-    /** Checks a chart to save: a usable name, and birth details the chart can actually be built from. */
-    PeopleStore.Person person(Map<String, String> q) {
+    /** Checks a family to save: a usable name, and members who are saved charts, each in it once. */
+    private FamilyStore.Family family(Map<String, String> q) throws IOException {
+        String name = name(q);
+        List<String> known = people.list().stream().map(PeopleStore.Person::name).toList();
+        List<String> children = new ArrayList<>();
+        for (int i = 1; q.containsKey("child." + i); i++) children.add(member(q, "child." + i, known));
+        if (children.size() > MAX_CHILDREN) throw new IllegalArgumentException("more than " + MAX_CHILDREN + " children");
+        FamilyStore.Family f = new FamilyStore.Family(name, q.containsKey("husband") ? member(q, "husband", known) : null,
+                q.containsKey("wife") ? member(q, "wife", known) : null, children);
+        if (f.members().isEmpty()) throw new IllegalArgumentException("a family needs at least one member");
+        for (String m : f.members()) {
+            if (f.members().stream().filter(m::equals).count() > 1) throw new IllegalArgumentException(m + " is in the family twice");
+        }
+        return f;
+    }
+
+    /** The saved chart's own spelling of the name given for this member. */
+    private static String member(Map<String, String> q, String who, List<String> known) {
+        String given = required(q, who).strip();
+        return known.stream().filter(given::equalsIgnoreCase).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(who + ": no saved chart is called " + given));
+    }
+
+    private static String name(Map<String, String> q) {
         String name = required(q, "name").strip();
         if (name.length() > MAX_NAME) throw new IllegalArgumentException("name is longer than " + MAX_NAME + " characters");
+        if (name.chars().anyMatch(Character::isISOControl)) throw new IllegalArgumentException("tabs and line breaks are not allowed");
+        return name;
+    }
+
+    /** Checks a chart to save: a usable name, and birth details the chart can actually be built from. */
+    PeopleStore.Person person(Map<String, String> q) {
+        String name = name(q);
         String[] keys = {"date", "time", "tz", "lat", "lon"};
         String[] v = new String[keys.length];
         for (int i = 0; i < keys.length; i++) v[i] = required(q, keys[i]).strip();
-        for (String s : List.of(name, v[0], v[1], v[2], v[3], v[4])) {
+        for (String s : v) {
             if (s.chars().anyMatch(Character::isISOControl)) throw new IllegalArgumentException("tabs and line breaks are not allowed");
         }
         Map<String, String> birth = new HashMap<>();

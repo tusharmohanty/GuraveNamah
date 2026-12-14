@@ -43,7 +43,7 @@ longitude are decimal degrees (`28.6167`, south and west negative) or degrees an
 
 | Endpoint | Extra parameters | Returns |
 |---|---|---|
-| `GET /api/natal` | | birth instant (UTC), lagna, twelve houses (sign and lords, primary lord first), nine planets (sign, house, nakshatra, pada, natural and functional nature, dignity, houses owned), BAV and SAV |
+| `GET /api/natal` | | birth instant (UTC), lagna, janma nakshatra with its nadi, twelve houses (sign and lords, primary lord first), nine planets (sign, house, nakshatra, pada, natural and functional nature, dignity, houses owned), BAV and SAV |
 | `GET /api/dasha` | `depth` 1..3 (default 2) | Vimshottari periods with start and end instants |
 | `GET /api/activation` | `at` (date or instant) | running MD/AD/PD, lord relations, per-house dasha and transit heat with reasons, transits |
 | `GET /api/timeline` | `months` (default 1200) | per month from birth, per house: dasha activation, dasha heat, transit activation, transit heat |
@@ -84,6 +84,27 @@ They are stored on the server in one tab-separated file, `PEOPLE_FILE` (default 
 POST and DELETE need the header `X-GuraveNamah: 1`, and `/api/people` sends no CORS header, so other web pages
 open in the same browser can neither read nor change the list. Anyone who can reach the port directly can read
 it, so keep the server on a network you trust.
+
+## Families
+
+The **Individual / Family** switch beside the title changes the view. Individual is one chart. Family adds a husband, a
+wife and any number of children above the same chart view:
+
+- A member is a saved chart, or birth details typed into the form. **Show chart** puts that member in the view below.
+- Husband and wife are compared by nadi (`GET /api/match/nadi`). Children show only their own nakshatra and nadi.
+- The comparison reads the Moon's nakshatra at birth. The chart below it is read from the lagna, as in Individual.
+
+A saved family is only a name and links to saved charts, in `families.tsv` beside `PEOPLE_FILE`; birth details are never
+copied into it. **Save family** first saves any member who isn't saved yet.
+
+| Endpoint | Parameters | Does |
+|---|---|---|
+| `GET /api/families` | | lists the saved families, sorted by name |
+| `POST /api/families` | form body: `name`, and names of saved charts as `husband`, `wife`, `child.1`, `child.2`, ... | saves, or replaces the family with that name (ignoring case) |
+| `DELETE /api/families` | `name` | deletes the family; its members' charts stay |
+
+A chart that belongs to a saved family can't be deleted until it is taken out (409). The same header and CORS rules apply
+as for `/api/people`.
 
 ## Private charts
 

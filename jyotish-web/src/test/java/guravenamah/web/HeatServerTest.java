@@ -56,6 +56,8 @@ class HeatServerTest {
         assertFalse(served.contains(PageReference.PLACEHOLDER));
         assertTrue(served.contains("\"VENUS\":\"Venus\""), "planets");
         assertTrue(served.contains("\"signs\":[\"Aries\",\"Taurus\""), "signs");
+        assertTrue(served.contains("\"PURVA_PHALGUNI\":\"Purva Phalguni\""), "nakshatras");
+        assertTrue(served.contains("\"WASTE\":\"heavy waste\""), "effects");
     }
 
     @Test
@@ -64,6 +66,7 @@ class HeatServerTest {
         assertEquals(200, r.statusCode(), r.body());
         assertTrue(r.body().contains("\"birthUtc\":\"1944-05-21T12:31:15Z\""), r.body());   // Asia/Kolkata was +06:30 in 1944
         assertTrue(r.body().contains("\"g\":\"SATURN\""));
+        assertTrue(r.body().contains("\"janma\":{\"nakshatra\":\"KRITTIKA\",\"nadi\":\"ANTYA\"}"), r.body());
         assertTrue(r.body().contains("\"sav\":["));
         // The page shows each house's sign and lords from here: Scorpio rises, Taurus is the 7th with its co-lord.
         assertTrue(r.body().contains("{\"house\":1,\"sign\":8,\"lords\":[\"MARS\",\"KETU\"]}"), r.body());

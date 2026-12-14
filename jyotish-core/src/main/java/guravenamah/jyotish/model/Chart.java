@@ -92,6 +92,11 @@ public final class Chart {
         return bhavas.get(number - 1);
     }
 
+    /** The janma nakshatra: the Moon's. */
+    public Nakshatra janmaNakshatra() {
+        return positions.get(Graha.MOON).longitude().nakshatra();
+    }
+
     /** House (1..12) a graha occupies, counted from the lagna. */
     public int houseOf(Graha g) {
         return lagna.rashi().countTo(positions.get(g).rashi());

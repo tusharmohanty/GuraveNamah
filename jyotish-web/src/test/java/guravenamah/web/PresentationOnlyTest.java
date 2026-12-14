@@ -1,6 +1,9 @@
 package guravenamah.web;
 
+import guravenamah.jyotish.matching.Dominance;
+import guravenamah.jyotish.matching.NadiEffect;
 import guravenamah.jyotish.model.Graha;
+import guravenamah.jyotish.model.Nadi;
 import guravenamah.jyotish.model.Nakshatra;
 import guravenamah.jyotish.model.Rashi;
 import org.junit.jupiter.api.Test;
@@ -31,7 +34,7 @@ class PresentationOnlyTest {
         assertEquals(List.of(), found);
     }
 
-    /** A script that names no planet, sign or nakshatra cannot hold a rule about one. */
+    /** A script that names no planet, sign, nakshatra, nadi or effect cannot hold a rule about one. */
     @Test
     void pageScriptNamesNoPlanetSignOrNakshatra() throws IOException {
         String page = Files.readString(Path.of("src/main/resources/web/index.html"));
@@ -40,6 +43,9 @@ class PresentationOnlyTest {
         for (Graha g : Graha.values()) names(script, found, g.name(), g.western());
         for (Rashi r : Rashi.values()) names(script, found, r.name(), r.western(), r.sanskrit());
         for (Nakshatra n : Nakshatra.values()) names(script, found, n.name(), n.displayName());
+        for (Nadi n : Nadi.values()) names(script, found, n.name(), n.displayName());
+        for (NadiEffect e : NadiEffect.values()) names(script, found, e.name(), e.text());
+        for (Dominance d : Dominance.values()) names(script, found, d.name(), d.text());
         assertEquals(List.of(), found);
     }
 

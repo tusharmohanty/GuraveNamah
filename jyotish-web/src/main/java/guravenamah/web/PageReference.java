@@ -1,16 +1,21 @@
 package guravenamah.web;
 
 import guravenamah.ephemeris.Json;
+import guravenamah.jyotish.matching.Dominance;
+import guravenamah.jyotish.matching.NadiEffect;
 import guravenamah.jyotish.model.Graha;
+import guravenamah.jyotish.model.Nadi;
+import guravenamah.jyotish.model.Nakshatra;
 import guravenamah.jyotish.model.Rashi;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
- * The display names of the planets and signs, written into the page as it is served: the REST answers refer to planets
- * by id and to signs by number, and the page keeps no list of its own.
+ * The display names and wording of jyotish-core's codes, written into the page as it is served: the REST answers refer
+ * to planets, nakshatras, nadis and effects by id and to signs by number, and the page keeps no list of its own.
  */
 final class PageReference {
     /** Where index.html wants the data. */
@@ -25,8 +30,17 @@ final class PageReference {
     }
 
     static Map<String, Object> data() {
-        Map<String, Object> planets = new LinkedHashMap<>();
-        for (Graha g : Graha.values()) planets.put(g.name(), g.western());
-        return HeatServer.ordered("planets", planets, "signs", Arrays.stream(Rashi.values()).map(Rashi::western).toList());
+        return HeatServer.ordered("planets", texts(Graha.values(), Graha::western),
+                "signs", Arrays.stream(Rashi.values()).map(Rashi::western).toList(),
+                "nakshatras", texts(Nakshatra.values(), Nakshatra::displayName),
+                "nadis", texts(Nadi.values(), Nadi::displayName),
+                "dominance", texts(Dominance.values(), Dominance::text),
+                "effects", texts(NadiEffect.values(), NadiEffect::text));
+    }
+
+    private static <E extends Enum<E>> Map<String, String> texts(E[] codes, Function<E, String> text) {
+        Map<String, String> m = new LinkedHashMap<>();
+        for (E c : codes) m.put(c.name(), text.apply(c));
+        return m;
     }
 }

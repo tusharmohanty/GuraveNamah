@@ -1,7 +1,6 @@
 package guravenamah.jyotish.matching;
 
 import guravenamah.jyotish.model.Chart;
-import guravenamah.jyotish.model.Graha;
 import guravenamah.jyotish.model.Nakshatra;
 
 import java.util.List;
@@ -18,7 +17,7 @@ public record NadiMatch(Nakshatra husband, Nakshatra wife) {
     public static final String SOURCE = "confirmed/nadi-dosha.md";
 
     public static NadiMatch of(Chart husband, Chart wife) {
-        return new NadiMatch(janma(husband), janma(wife));
+        return new NadiMatch(husband.janmaNakshatra(), wife.janmaNakshatra());
     }
 
     /** True when the two nadis differ. */
@@ -34,9 +33,5 @@ public record NadiMatch(Nakshatra husband, Nakshatra wife) {
     /** Empty when the couple is balanced. */
     public List<NadiEffect> effects() {
         return balanced() ? List.of() : NadiDoshaRules.shared(husband.nadi()).effects();
-    }
-
-    private static Nakshatra janma(Chart c) {
-        return c.position(Graha.MOON).longitude().nakshatra();
     }
 }

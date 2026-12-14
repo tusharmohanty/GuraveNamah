@@ -75,11 +75,16 @@ final class PeopleStore {
         all.sort(ORDER);
         StringBuilder sb = new StringBuilder(HEADER).append('\n');
         for (Person p : all) sb.append(p.line()).append('\n');
+        replace(file, sb);
+    }
+
+    /** Writes the whole file at once, readable only by its owner. */
+    static void replace(Path file, CharSequence text) throws IOException {
         Path dir = file.getParent();
         Files.createDirectories(dir);
-        Path tmp = Files.createTempFile(dir, ".people-", ".tmp");
+        Path tmp = Files.createTempFile(dir, ".saved-", ".tmp");
         try {
-            Files.writeString(tmp, sb, StandardCharsets.UTF_8);
+            Files.writeString(tmp, text, StandardCharsets.UTF_8);
             Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(tmp);
