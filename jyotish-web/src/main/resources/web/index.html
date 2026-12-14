@@ -154,7 +154,9 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 <pre>GET /api/natal?date=1985-07-05&amp;time=10:30&amp;tz=Asia/Kolkata&amp;lat=28.61&amp;lon=77.21
 { "birthUtc":"1985-07-05T05:00:00Z", "lagna": {"sign": 7, "deg": 12.0},
   "planets": [ {"g":"SATURN","lon":148.0,"sign":5,"house":11,"retro":false,"nakshatra":"Purva Phalguni","pada":2,
-                "natural":"MALEFIC","functional":1.0,"yogakaraka":true,"owns":[4,5]}, ... ],
+                "natural":"MALEFIC","functional":1.0,"yogakaraka":true,"dignity":"NEUTRAL","owns":[4,5],
+                "e":1.006,"r":0.604}, ... ],
+  (e: effective strength, K x C x (1 + 0.25 SC); r: net result, E x clip(O + 0.25 I); Planet Strength Model)
   "bav": {"SUN":[12 numbers], ...}, "sav": [12 numbers] }
 
 GET /api/dasha?...birth...&amp;depth=2   (1 = MD, 2 = with AD, 3 = with PD)
@@ -247,18 +249,23 @@ function activation(natal,dasha,ms,withWhy){
   const chain=running(dasha,ms), lv=['MD','AD','PD'], wt=[1,0.6,0.35];
   let rel=null;
   chain.forEach((per,i)=>{
-    const L=per.lords[per.lords.length-1], w=wt[i], tag=lv[i]+' '+NAME[L], p=P[L], hl=lordHeat(L);
+    const L=per.lords[per.lords.length-1], tag=lv[i]+' '+NAME[L], p=P[L], hl=lordHeat(L);
+    // A lord in an upachaya house grows through its period: 0.75 of its weight at the start, 1.25 at the end
+    const w=wt[i]*([3,6,10,11].includes(p.house)?1+0.25*(2*Math.min(1,Math.max(0,(ms-per.start)/(per.end-per.start)))-1):1);
     let bias=0;
     if(i>0){const prev=P[chain[i-1].lords[i-1]],dist=((p.sign-prev.sign+12)%12)+1;
       bias=[2,12,6,8].includes(dist)?0.35:[1,4,5,7,9,10].includes(dist)?-0.25:0;
       if(i===1)rel={dist,bias}; if(i===2&&rel)rel.pd={dist,bias}}
     const mix=(x,h,k=0.6)=>clip(k*x+(1-k)*houseHeat(h)+bias);
-    p.owns.forEach(h=>add(D,h,w,mix(hl,h),`${tag} owns this house`));
-    add(D,p.house,w,mix(hl,p.house),`${tag} sits here`);
+    // Ties to a house: sits 1 > aspects 2/3 > only owns 1/3, adding up; a planet the lord aspects passes its ties on at 0.45
+    const ties=(q,h,passed)=>{const k=aspects(q.g,q.house).find(([a])=>a===h),own=q.owns.includes(h),sit=q.house===h&&(!passed||own);
+      return{amt:(sit?1:0)+(k?2/3:0)+(own?1/3:0),sit,own,k:k?k[1]:0}};
+    const said=(t,passed)=>t.sit?(passed?'who sits in and owns this house':t.own?'sits here and owns it':'sits here')
+      :t.k?`${passed?'who ':''}aspects ${t.own?'and owns ':''}this house (${ord(t.k)})`:`${passed?'who ':''}owns this house`;
+    for(let h=1;h<=12;h++){const t=ties(p,h,false);if(t.amt)add(D,h,t.amt*w,mix(hl,h,t.sit||t.own?0.6:0.7),`${tag} ${said(t,false)}`)}
     natal.planets.filter(q=>q.g!==L&&q.house===p.house).forEach(q=>q.owns.forEach(h=>add(D,h,0.5*w,mix(lordHeat(q.g),h),`${NAME[q.g]} joins ${tag} and owns this house`)));
-    aspects(L,p.house).forEach(([h,k])=>{add(D,h,0.5*w,mix(hl,h,0.7),`${tag} aspects this house (${ord(k)})`);
-      natal.planets.filter(q=>q.house===h&&q.g!==L).forEach(q=>q.owns.forEach(o=>add(D,o,0.3*w,mix(lordHeat(q.g),o),`${tag} aspects ${NAME[q.g]}, who owns this house`)))});
-    const disp=LORD[p.sign-1]; if(disp!==L)add(D,P[disp].house,0.3*w,mix(lordHeat(disp),P[disp].house),`${NAME[disp]}, dispositor of ${tag}, sits here`);
+    aspects(L,p.house).forEach(([a])=>natal.planets.filter(q=>q.house===a&&q.g!==L).forEach(q=>{
+      for(let h=1;h<=12;h++){const t=ties(q,h,true);if(t.amt)add(D,h,0.45*t.amt*w,mix(lordHeat(q.g),h),`${tag} aspects ${NAME[q.g]}, ${said(t,true)}`)}}));
     KARAKA.forEach((k,j)=>{if(k===L)add(D,j+1,0.3*w,mix(hl,j+1),`${tag} is karaka of this house`)});
   });
   const s=sky(ms), s2=sky(ms+864e5), tr=[];
