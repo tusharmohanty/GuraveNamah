@@ -31,6 +31,7 @@ import guravenamah.jyotish.calc.impl.ParashariTransitCalculator;
 import guravenamah.jyotish.calc.impl.ParashariVimshottariCalculator;
 import guravenamah.jyotish.calc.impl.ParashariYogaCalculator;
 import guravenamah.jyotish.calc.impl.SwissEphSkyCalculator;
+import guravenamah.jyotish.calc.impl.SwissEphSolarYear;
 import guravenamah.jyotish.calc.impl.SwissEphChartBuilder;
 import guravenamah.jyotish.model.Conventions;
 
@@ -60,7 +61,7 @@ public record Parashari(Conventions conventions, ChartBuilder charts, AspectCalc
                 new ParashariVargaCalculator(), nat, new ParashariNeechaBhangaCalculator(c, dig, asp),
                 new ParashariAfflictionCalculator(c, nat, asp, dig, lord), sky,
                 new ParashariShadbalaCalculator(c, rel, nat, sky), av,
-                new BlendedCharaKarakaCalculator(), new ParashariVimshottariCalculator(),
+                new BlendedCharaKarakaCalculator(), new ParashariVimshottariCalculator(new SwissEphSolarYear()),
                 new ParashariYogaCalculator(c), new ParashariTransitCalculator(charts, av));
     }
 

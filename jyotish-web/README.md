@@ -44,7 +44,7 @@ longitude are decimal degrees (`28.6167`, south and west negative) or degrees an
 | Endpoint | Extra parameters | Returns |
 |---|---|---|
 | `GET /api/natal` | | birth instant (UTC), lagna, janma nakshatra with its nadi, twelve houses (sign and lords, primary lord first), nine planets (sign, house, nakshatra, pada, natural and functional nature, dignity, houses owned), BAV and SAV |
-| `GET /api/dasha` | `depth` 1..3 (default 2) | Vimshottari periods with start and end instants |
+| `GET /api/dasha` | `depth` 1..3 (default 2) | Vimshottari periods with start and end instants; a year is the Sun's return to its place at birth |
 | `GET /api/activation` | `at` (date or instant) | running MD/AD/PD, lord relations, per-house dasha and transit heat with reasons, transits |
 | `GET /api/timeline` | `months` (default 1200) | per month from birth, per house: dasha activation, dasha heat, transit activation, transit heat |
 

@@ -33,4 +33,5 @@ Source tags:
 | [navatara.md](navatara.md) | The nine taras, their meanings and their count from the Moon's or the lagna's nakshatra (readings not yet) | `Tara`, `Navatara` (module `jyotish-reference`); `Chart.janmaNavatara`, `lagnaNavatara` | `ConfirmedNavataraTest`, `NavataraTest`, `ChartNavataraTest` |
 | [relatives-tara.md](relatives-tara.md) | What each member of a family is to every other, by the tara between their janma nakshatras | `matching`: `FamilyTaras`, `TaraRelation`, `RelativesTaraRules` | `ConfirmedRelativesTaraTest`, `FamilyTarasTest` |
 | [nadi-dosha.md](nadi-dosha.md) | A couple with both janma nakshatras in one nadi: who dominates and the effect on them (children not yet) | `matching`: `NadiMatch`, `NadiEffect`, `NadiDoshaRules` | `ConfirmedNadiDoshaTest`, `NadiMatchTest` |
+| [dasha-year.md](dasha-year.md) | Dasha years counted by the Sun's return to its place at birth | `SolarYear`, `ParashariVimshottariCalculator` | `VimshottariTest` |
 | [education.md](education.md) | Study, a degree included, from the 5th house; the 9th is not study | `AntardashaRules.Theme.LEARNING` | `AntardashaRulesTest` |
