@@ -11,7 +11,7 @@ import java.util.stream.IntStream;
  * for Ashwini. This is the only place these facts are written down: the number, start, padas and the lists by lord,
  * nadi or tattva are worked out from it. The last names are other spellings that {@link #find} accepts.
  */
-public enum Nakshatra {
+public enum Nakshatra implements Star {
     ASHWINI(Graha.KETU, Nadi.ADYA, Tattva.PRITHVI),
     BHARANI(Graha.VENUS, Nadi.MADHYA, Tattva.PRITHVI),
     KRITTIKA(Graha.SUN, Nadi.ANTYA, Tattva.PRITHVI),
@@ -90,12 +90,25 @@ public enum Nakshatra {
     }
 
     /** "Purva Phalguni". */
+    @Override
     public String displayName() {
         return Names.display(this);
     }
 
+    @Override
     public Graha lord() {
         return lord;
+    }
+
+    /** Krittika: Aries and Taurus. */
+    @Override
+    public List<Rashi> rashis() {
+        return padas().stream().map(Pada::rashi).distinct().toList();
+    }
+
+    @Override
+    public boolean holds(Longitude l) {
+        return l.nakshatra() == this;
     }
 
     public Nadi nadi() {

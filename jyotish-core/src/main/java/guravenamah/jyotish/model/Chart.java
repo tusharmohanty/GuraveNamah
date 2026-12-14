@@ -107,6 +107,21 @@ public final class Chart {
         return new Navatara(lagna.nakshatra());
     }
 
+    /** The special nakshatras counted from the Moon's nakshatra. */
+    public SpecialNakshatras janmaSpecialNakshatras() {
+        return new SpecialNakshatras(janmaNakshatra());
+    }
+
+    /** The special nakshatras counted from the lagna's nakshatra. */
+    public SpecialNakshatras lagnaSpecialNakshatras() {
+        return new SpecialNakshatras(lagna.nakshatra());
+    }
+
+    /** The grahas in a star. One in Abhijit's arc is in the nakshatra under it too. */
+    public List<Graha> occupants(Star star) {
+        return positions.values().stream().filter(p -> star.holds(p.longitude())).map(GrahaPosition::graha).toList();
+    }
+
     /** House (1..12) a graha occupies, counted from the lagna. */
     public int houseOf(Graha g) {
         return lagna.rashi().countTo(positions.get(g).rashi());

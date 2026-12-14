@@ -21,12 +21,14 @@ import guravenamah.jyotish.matching.NadiMatch;
 import guravenamah.jyotish.matching.TaraRelation;
 import guravenamah.jyotish.model.Bhava;
 import guravenamah.jyotish.model.BirthData;
+import guravenamah.jyotish.model.Chart;
 import guravenamah.jyotish.model.Citation;
 import guravenamah.jyotish.model.Dasa;
 import guravenamah.jyotish.model.Graha;
 import guravenamah.jyotish.model.Nakshatra;
 import guravenamah.jyotish.model.Rashi;
 import guravenamah.jyotish.model.Transit;
+import guravenamah.jyotish.special.SpecialReading;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -53,6 +55,7 @@ import java.util.concurrent.Executors;
  * GET /api/dasha?...birth...[&amp;depth=2]          Vimshottari, depth 1..3
  * GET /api/activation?...birth...&amp;at=2009-06-15[T12:00:00Z]
  * GET /api/timeline?...birth...[&amp;months=1200]    one column per month from birth
+ * GET /api/special-nakshatras?...birth...          the special nakshatras, from the lagna's and from the Moon's
  * GET /api/match/nadi?husband.date=&amp;husband.time=&amp;...&amp;wife.date=&amp;...   a couple compared by nadi
  * GET /api/match/taras?husband.date=&amp;...&amp;wife.date=&amp;...&amp;child.1.date=&amp;...   a family, everyone to everyone
  * GET    /api/people                              saved charts, by name
@@ -119,6 +122,7 @@ public final class HeatServer {
         server.createContext("/api/dasha", ex -> api(ex, q -> dasha(read(q), Integer.parseInt(q.getOrDefault("depth", "2")))));
         server.createContext("/api/activation", ex -> api(ex, q -> activation(read(q), instant(required(q, "at")))));
         server.createContext("/api/timeline", ex -> api(ex, q -> timeline(read(q), Integer.parseInt(q.getOrDefault("months", "1200")))));
+        server.createContext("/api/special-nakshatras", ex -> api(ex, q -> specialNakshatras(read(q).chart())));
         server.createContext("/api/match/nadi", ex -> api(ex, q -> nadi(reader.nadiMatch(partner(q, "husband"), partner(q, "wife")))));
         server.createContext("/api/match/taras", ex -> api(ex, q -> taras(new FamilyTaras(members(q)))));
         server.createContext("/api/people", ex -> saved(ex, savedPeople));
@@ -231,6 +235,21 @@ public final class HeatServer {
         out.put("monthSeconds", Timeline.MONTH.getSeconds());
         out.put("houses", rows);
         return out;
+    }
+
+    static Map<String, Object> specialNakshatras(Chart c) {
+        return ordered("lagna", special(SpecialReading.fromLagna(c)), "moon", special(SpecialReading.fromMoon(c)),
+                "source", source(SpecialReading.SOURCE));
+    }
+
+    private static Map<String, Object> special(SpecialReading r) {
+        List<Object> places = new ArrayList<>();
+        for (SpecialReading.Place p : r.places()) {
+            places.add(ordered("special", p.special().name(), "number", p.special().number(), "nakshatra", p.star().name(),
+                    "houses", p.houses(), "lord", p.star().lord().name(), "planets", p.occupants().stream().map(Enum::name).toList(),
+                    "significators", p.significators().stream().map(Enum::name).toList(), "basis", p.basis().name()));
+        }
+        return ordered("start", r.start().name(), "places", places);
     }
 
     static Map<String, Object> nadi(NadiMatch m) {

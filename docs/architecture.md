@@ -4,7 +4,7 @@ The root `pom.xml` builds every module (run `ephemeris-service/native/build.sh` 
 
 | Module | Role |
 |---|---|
-| `jyotish-reference` | The one reference for `Graha`, `Rashi`, `Nakshatra` and `Pada`: names, lords, nadis, tattvas, pada aims, the navatara count. Depends on nothing |
+| `jyotish-reference` | The one reference for `Graha`, `Rashi`, `Nakshatra` and `Pada`: names, lords, nadis, tattvas, pada aims, the navatara count, and the 28 stars with Abhijit for the special nakshatras. Depends on nothing |
 | `ephemeris-service` | Engine: the Swiss Ephemeris through JNI, raw sidereal positions, and the `/chart` REST endpoint |
 | `jyotish-core` | Parashari domain: beans, BPHS rule tables, calculator interfaces and their implementations |
 | `jyotish-web` | Presentation only: the heat viewer page and its REST endpoints |
@@ -172,6 +172,7 @@ classDiagram
 | Pancha Mahapurusha yogas (Ruchaka, Bhadra, Hamsa, Malavya, Sasa: own or exaltation sign in a kendra from the lagna; kendra from the Moon reported as a variant), vargottama grahas and lagna | `ParashariYogaCalculator` → `Yogas` | BPHS 75.1–2; Moon variant from Santhanam's note [VARIANT] |
 | Transits (gochara): each graha's house from the natal lagna and Moon, its own BAV bindus and the SAV of the sign, natal grahas it is over (same sign, within 3°); sign ingresses and retrograde/direct stations between two instants, timed to a minute | `ParashariTransitCalculator` | Same ephemeris and conventions as the natal chart; the 3° orb is [Invented] |
 | A couple compared by nadi: balanced, or who dominates and the effect on them when both janma nakshatras share a nadi | `matching.NadiMatch` | Rath, *Brihat Nakshatra*; confirmed/nadi-dosha.md |
+| The special nakshatras, counted from the lagna's and the Moon's, with their lords, occupants and significators | `special.SpecialReading` | Rath, *Brihat Nakshatra*; confirmed/special-nakshatras.md |
 | Planet Strength Model, five layers: Nn, Ps, K; c, Sc, E; kt, φ, I; f, h, O, R per planet, and L, Q, V, T, C, Hs and house strength per house. Q averages occupants and full aspects only; a yogakaraka always counts as a benefic there and in kartari. Vargottama adds 0.1 to Ps; Mahapurusha yogas are recorded on the planet, not scored again | `scoring.FiveLayerScorer` | Model doc v2; every weight and reference is [Invented] until calibrated |
 
 ### Shadbala choices

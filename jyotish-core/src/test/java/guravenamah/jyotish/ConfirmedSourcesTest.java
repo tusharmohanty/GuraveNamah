@@ -3,6 +3,7 @@ package guravenamah.jyotish;
 import guravenamah.jyotish.matching.FamilyTaras;
 import guravenamah.jyotish.matching.NadiMatch;
 import guravenamah.jyotish.model.Citation;
+import guravenamah.jyotish.special.SpecialReading;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -18,7 +19,7 @@ class ConfirmedSourcesTest {
 
     @Test
     void citationsAgreeWithTheConfirmedFiles() throws IOException {
-        for (Citation c : List.of(NadiMatch.SOURCE, FamilyTaras.SOURCE)) {
+        for (Citation c : List.of(NadiMatch.SOURCE, FamilyTaras.SOURCE, SpecialReading.SOURCE)) {
             String file = Files.readString(Path.of("..").resolve(c.rule()));
             int from = file.indexOf("\n## Sources\n");
             assertTrue(from >= 0, c.rule() + " has no Sources");
@@ -35,5 +36,7 @@ class ConfirmedSourcesTest {
         assertEquals("Sanjay Rath, Brihat Nakshatra (ed. Chistabo, 2014), \"Navatara relationships\", pp. 42–45, after Garga",
                 FamilyTaras.SOURCE.text());
         assertEquals("Sanjay Rath, Brihat Nakshatra (ed. Chistabo, 2014), \"Naga Nadi\", p. 15", NadiMatch.SOURCE.text());
+        assertEquals("Sanjay Rath, Brihat Nakshatra (ed. Chistabo, 2014), \"Special Nakshatra\", pp. 49–51, 113, 232–240",
+                SpecialReading.SOURCE.text());
     }
 }

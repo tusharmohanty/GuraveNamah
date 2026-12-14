@@ -37,6 +37,11 @@ public record Pada(Nakshatra nakshatra, int number) {
         return index() * SPAN;
     }
 
+    /** The sign it lies in: nine padas to each. */
+    public Rashi rashi() {
+        return Rashi.values()[index() / 9];
+    }
+
     /** The navamsa (D9) sign: the padas run through the signs from Aries, nine times over. */
     public Rashi navamsa() {
         return Rashi.values()[index() % 12];

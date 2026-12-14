@@ -2,6 +2,7 @@ package guravenamah.web;
 
 import com.sun.net.httpserver.HttpServer;
 import guravenamah.ephemeris.SwissEph;
+import guravenamah.jyotish.model.SpecialNakshatra;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -117,6 +118,21 @@ class HeatServerTest {
             + "\\\"Naga Nadi\\\", p. 15\",\"rule\":\"confirmed/nadi-dosha.md\",\"note\":null}";
 
     /** Two unrelated public book charts (Santhanam's Pindayu and Adhana examples) stand in for a couple. */
+    @Test
+    void specialNakshatras() throws Exception {
+        HttpResponse<String> r = get("/api/special-nakshatras?" + BIRTH);
+        assertEquals(200, r.statusCode(), r.body());
+        String b = r.body();
+        assertTrue(b.startsWith("{\"lagna\":{\"start\":\""), b);
+        for (SpecialNakshatra s : SpecialNakshatra.values()) {
+            assertEquals(3, b.split("\"special\":\"" + s.name() + "\"", -1).length, s + " from the lagna and from the Moon");
+        }
+        assertTrue(b.contains("\"source\":{\"author\":\"Sanjay Rath\""), b);
+        assertTrue(b.contains("\"rule\":\"confirmed/special-nakshatras.md\""), b);
+        assertEquals(400, get("/api/special-nakshatras?date=1944-05-21").statusCode());
+        assertTrue(get("/").body().contains("\"ABHIJIT\":\"Abhijit\""), "the page can name the 28th star");
+    }
+
     @Test
     void coupleByNadi() throws Exception {
         String other = "date=1984-02-17&time=22:35&tz=Asia/Kolkata&lat=28.6139&lon=77.2090";

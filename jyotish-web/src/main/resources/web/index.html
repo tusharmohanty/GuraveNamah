@@ -113,6 +113,11 @@ body[data-mode=family] .solo,body:not([data-mode=family]) .fam{display:none!impo
 .famsave{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 .famsave label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
 .famsave input{min-height:44px;border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:0 10px}
+table.special{table-layout:fixed;min-width:0}
+.special th,.special td{white-space:normal;vertical-align:top;overflow-wrap:anywhere}
+.special td b{display:block}
+.special .sig{display:block;margin-top:4px;font-weight:600;color:var(--acc)}.special .sig i{display:block;font-style:normal}
+.special small{display:block;font-size:14px;color:var(--soft);line-height:1.35;font-weight:400}.special .sig small{display:inline}
 .btns{display:flex;flex-wrap:wrap;gap:10px;grid-column:1/-1}
 </style>
 </head>
@@ -197,6 +202,13 @@ body[data-mode=family] .solo,body:not([data-mode=family]) .fam{display:none!impo
     </section>
   </div>
 
+  <section class="result" style="margin-top:24px">
+    <h2 style="font-size:22px;margin:0 0 8px">Special nakshatras</h2>
+    <table class="special"><thead><tr><th>Place in the count</th><th>From the lagna's, <span id="fromlagna"></span></th><th>From the Moon's, <span id="frommoon"></span></th></tr></thead><tbody id="special"></tbody></table>
+    <p class="note">In colour: who shows that side of life. The planets in the nakshatra; if it is empty, its lord; and if that lord is Rahu or Ketu, the planets with it too.</p>
+    <p class="note" id="specialsrc"></p>
+  </section>
+
   <details style="margin-top:20px">
     <summary>REST endpoints and their responses</summary>
 <pre>GET /api/natal?date=1985-07-05&amp;time=10:30&amp;tz=Asia/Kolkata&amp;lat=28.61&amp;lon=77.21
@@ -221,6 +233,11 @@ GET /api/activation?...birth...&amp;at=2009-06-01
 GET /api/timeline?...birth...&amp;months=1200
 { "start":"1985-07-05T05:00:00Z", "monthSeconds":2629800,
   "houses":[ [ [dashaA, dashaHeat, transitA, transitHeat], ...12 houses ], ...one row per month ] }
+
+GET /api/special-nakshatras?...birth...   (counted from the lagna's nakshatra and from the Moon's)
+{ "lagna":{"start":"REVATI","places":[ {"special":"DESHA","number":12,"nakshatra":"PURVA_PHALGUNI","houses":[6],"lord":"VENUS","planets":[],
+                                         "significators":["VENUS"],"basis":"LORD"}, ... ]},
+  "moon":{...}, "source":{"author":"Sanjay Rath", "title":"Brihat Nakshatra", "section":"Special Nakshatra", ...} }
 
 GET /api/match/nadi?husband.date=...&amp;husband.time=...&amp;husband.tz=...&amp;husband.lat=...&amp;husband.lon=...&amp;wife.date=...   (a couple)
 GET /api/match/taras?husband.date=...&amp;wife.date=...&amp;child.1.date=...&amp;child.2.date=...   (a family, each to each)
@@ -248,7 +265,7 @@ DELETE /api/families?name=...                       delete the family, not its m
 const REF=(()=>{const t=document.getElementById('reference').textContent;
   if(t.startsWith('{{')){document.getElementById('status').textContent='This is the source file of the page. Open it from the heat server (jyotish-web), or save a copy from there.';throw new Error('page not served by jyotish-web')}
   return JSON.parse(t)})();
-const NAME=REF.planets, SIGN=REF.signs, NAK=REF.nakshatras, NADI=REF.nadis, DOM=REF.dominance, EFFECT=REF.effects, TARA=REF.taras, MEANS=REF.taraMeanings, MANNER=REF.manners, CHILD=REF.childEffects;
+const NAME=REF.planets, SIGN=REF.signs, NAK=REF.nakshatras, NADI=REF.nadis, DOM=REF.dominance, EFFECT=REF.effects, TARA=REF.taras, MEANS=REF.taraMeanings, MANNER=REF.manners, CHILD=REF.childEffects, SPECIAL=REF.specials, SHOWS=REF.specialMeanings, BASIS=REF.bases;
 const AB=Object.fromEntries(Object.entries(NAME).map(([id,n])=>[id,n.slice(0,2)]));
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const $=id=>document.getElementById(id);
@@ -273,9 +290,9 @@ async function load(){
   if(!remote){storeUI(false);peopleFrom=null;
     noChart('Not connected to the heat service.','This page shows what the heat service works out, and it is not running here. Start jyotish-web and open the page from it, or enter its address above.');return}
   if(peopleFrom!==remote)refreshPeople();
-  const q=birthQ();let n,d,t;
+  const q=birthQ();let n,d,t,s;
   $('status').textContent='Loading from the service...';
-  try{[n,d,t]=await Promise.all([getJSON(remote+'/api/natal?'+q),getJSON(remote+'/api/dasha?'+q+'&depth=2'),getJSON(remote+'/api/timeline?'+q+'&months=1200')])}
+  try{[n,d,t,s]=await Promise.all([getJSON(remote+'/api/natal?'+q),getJSON(remote+'/api/dasha?'+q+'&depth=2'),getJSON(remote+'/api/timeline?'+q+'&months=1200'),getJSON(remote+'/api/special-nakshatras?'+q)])}
   catch(e){if(mine===loads)noChart('No chart loaded.','The service could not load this chart: '+e.message);return}
   if(mine!==loads)return;
   shown=q;natal=n;birthMs=Date.parse(t.start);monthMs=t.monthSeconds*1000;months=t.houses.length;
@@ -288,7 +305,7 @@ async function load(){
   $('who').textContent=(who?who+', ':'')+SIGN[natal.lagna.sign-1]+' lagna. Red is stressful, blue is supportive, depth of colour is how strongly the house is lit.';
   const y0=new Date(birthMs).getFullYear();
   $('yr').innerHTML=Array.from({length:Math.ceil(months/12)},(_,i)=>`<option>${y0+i}</option>`).join('');
-  $('t').max=months-1;showResults(true);
+  $('t').max=months-1;drawSpecial(s);showResults(true);
   setMonth(today());
 }
 const today=()=>clip(Math.floor((Date.now()-birthMs)/monthMs),0,months-1);
@@ -341,6 +358,16 @@ function drawPanels(act){
     `<div style="font-weight:600;margin-top:8px">From the dasha</div>${list(h.dasha.why)}<div style="font-weight:600;margin-top:10px">From transits</div>${list(h.transit.why)}`;
   $('tr').innerHTML='<thead><tr><th>Planet</th><th>Sign</th><th class="n">House</th><th class="n">Bindus</th><th class="n">SAV</th><th>Retro</th></tr></thead><tbody>'+
     act.transits.map(t=>`<tr><td>${NAME[t.g]}</td><td>${SIGN[t.sign-1]} ${t.deg.toFixed(0)}°</td><td class="n">${t.house}</td><td class="n">${t.bav<0?'':t.bav}</td><td class="n">${t.sav}</td><td>${t.retro?'R':''}</td></tr>`).join('')+'</tbody>';
+}
+
+/* The special nakshatras, from each of the two starts. They do not change with the date. */
+function drawSpecial(s){
+  const house=g=>natal.planets.find(p=>p.g===g).house;
+  const cell=p=>`<td><b>${NAK[p.nakshatra]}</b><small>house${p.houses.length>1?'s':''} ${p.houses.join(' and ')}, lord ${NAME[p.lord]}</small>`+
+    `<span class="sig">${p.significators.map(g=>'<i>'+NAME[g]+' <small>in house '+house(g)+'</small></i>').join('')}</span><small>${BASIS[p.basis]}</small></td>`;
+  $('fromlagna').textContent=NAK[s.lagna.start];$('frommoon').textContent=NAK[s.moon.start];
+  $('special').innerHTML=s.lagna.places.map((p,i)=>`<tr><td><b>${p.number}. ${SPECIAL[p.special]}</b><small>${SHOWS[p.special]}</small></td>${cell(p)}${cell(s.moon.places[i])}</tr>`).join('');
+  $('specialsrc').innerHTML=cite(s.source);
 }
 
 /* ---------- Lifetime strips: dasha above, transit below, never blended ---------- */

@@ -70,6 +70,6 @@ Every nakshatra has four padas, each with an aim:
 - **Dashas:** the order and years are as before.
 
 ## Not confirmed
-- **Abhijit** as a 28th nakshatra, and nakshatras of unequal length (both mentioned in Rath's *Deep Introduction to
-  Nakshatras*).
+- **Nakshatras of unequal length**, and **Abhijit** as a 28th for anything but the count of the special nakshatras
+  (`special-nakshatras.md`). Both are mentioned in Rath's *Deep Introduction to Nakshatras*.
 - **An aim for each whole nakshatra**, a different scheme from the pada aims.

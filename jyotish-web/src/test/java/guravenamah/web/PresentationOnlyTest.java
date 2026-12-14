@@ -6,10 +6,12 @@ import guravenamah.jyotish.matching.Manner;
 import guravenamah.jyotish.matching.NadiEffect;
 import guravenamah.jyotish.model.Graha;
 import guravenamah.jyotish.model.Nadi;
-import guravenamah.jyotish.model.Nakshatra;
 import guravenamah.jyotish.model.Rashi;
+import guravenamah.jyotish.model.SpecialNakshatra;
+import guravenamah.jyotish.model.Star;
 import guravenamah.jyotish.model.Tara;
 import guravenamah.jyotish.model.Work;
+import guravenamah.jyotish.special.Basis;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -46,7 +48,9 @@ class PresentationOnlyTest {
         List<String> found = new ArrayList<>();
         for (Graha g : Graha.values()) names(script, found, g.name(), g.western());
         for (Rashi r : Rashi.values()) names(script, found, r.name(), r.western(), r.sanskrit());
-        for (Nakshatra n : Nakshatra.values()) names(script, found, n.name(), n.displayName());
+        for (Star s : Star.all()) names(script, found, s.name(), s.displayName());
+        for (SpecialNakshatra s : SpecialNakshatra.values()) names(script, found, s.name(), s.displayName(), s.meaning());
+        for (Basis b : Basis.values()) names(script, found, b.name(), b.text());
         for (Nadi n : Nadi.values()) names(script, found, n.name(), n.displayName());
         for (NadiEffect e : NadiEffect.values()) names(script, found, e.name(), e.text());
         for (Dominance d : Dominance.values()) names(script, found, d.name(), d.text());

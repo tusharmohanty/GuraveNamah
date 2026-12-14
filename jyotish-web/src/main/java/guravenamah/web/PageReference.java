@@ -7,14 +7,17 @@ import guravenamah.jyotish.matching.Manner;
 import guravenamah.jyotish.matching.NadiEffect;
 import guravenamah.jyotish.model.Graha;
 import guravenamah.jyotish.model.Nadi;
-import guravenamah.jyotish.model.Nakshatra;
 import guravenamah.jyotish.model.Rashi;
+import guravenamah.jyotish.model.SpecialNakshatra;
+import guravenamah.jyotish.model.Star;
 import guravenamah.jyotish.model.Tara;
+import guravenamah.jyotish.special.Basis;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * The display names and wording of jyotish-core's codes, written into the page as it is served: the REST answers refer
@@ -35,12 +38,15 @@ final class PageReference {
     static Map<String, Object> data() {
         return HeatServer.ordered("planets", texts(Graha.values(), Graha::western),
                 "signs", Arrays.stream(Rashi.values()).map(Rashi::western).toList(),
-                "nakshatras", texts(Nakshatra.values(), Nakshatra::displayName),
+                "nakshatras", Star.all().stream().collect(Collectors.toMap(Star::name, Star::displayName, (a, b) -> a, LinkedHashMap::new)),
                 "nadis", texts(Nadi.values(), Nadi::displayName),
                 "dominance", texts(Dominance.values(), Dominance::text),
                 "effects", texts(NadiEffect.values(), NadiEffect::text),
                 "taras", texts(Tara.values(), Tara::displayName),
                 "taraMeanings", texts(Tara.values(), Tara::meaning),
+                "specials", texts(SpecialNakshatra.values(), SpecialNakshatra::displayName),
+                "specialMeanings", texts(SpecialNakshatra.values(), SpecialNakshatra::meaning),
+                "bases", texts(Basis.values(), Basis::text),
                 "manners", texts(Manner.values(), Manner::text),
                 "childEffects", texts(ChildEffect.values(), ChildEffect::text));
     }
