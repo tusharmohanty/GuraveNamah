@@ -1,6 +1,6 @@
 # jyotish-web: dasha and transit heat viewer
 
-One page and four REST endpoints. The page paints a North Indian chart in which each house has two shades:
+One page and its REST endpoints. The page paints a North Indian chart in which each house has two shades:
 the outer band is the running Vimshottari dasha (MD, AD, PD), the inner diamond is the transits. Red is
 stressful, blue is supportive, depth of colour is how strongly the house is lit. A slider, year and month
 pickers and a lifetime strip (12 houses, one column per month) move through time; tapping a house lists why it is lit.
@@ -47,6 +47,25 @@ longitude are decimal degrees (`28.6167`, south and west negative) or degrees an
 | `GET /api/dasha` | `depth` 1..3 (default 2) | Vimshottari periods with start and end instants |
 | `GET /api/activation` | `at` (date or instant) | running MD/AD/PD, lord relations, per-house dasha and transit heat with reasons, transits |
 | `GET /api/timeline` | `months` (default 1200) | per month from birth, per house: dasha activation, dasha heat, transit activation, transit heat |
+
+### A couple
+
+`GET /api/match/nadi` compares husband and wife by the nadis of their janma nakshatras. It takes two births, the same
+parameters with `husband.` and `wife.` in front:
+
+```
+/api/match/nadi?husband.date=...&husband.time=...&husband.tz=...&husband.lat=...&husband.lon=...&wife.date=...&wife.time=...
+```
+
+```json
+{ "husband": { "nakshatra": "UTTARA_ASHADHA", "nadi": "ANTYA" },
+  "wife":    { "nakshatra": "SWATI",          "nadi": "ANTYA" },
+  "balanced": false, "dominance": "WIFE", "effects": ["WASTE", "WHIMSICAL_ATTITUDES"],
+  "source": "confirmed/nadi-dosha.md" }
+```
+
+`dominance` is `HUSBAND`, `WIFE` or `CONTESTED`. For a balanced couple it is null and `effects` is empty. The result is
+`NadiMatch` in jyotish-core, which has the rule and the wording of each effect.
 
 ## Saved charts
 

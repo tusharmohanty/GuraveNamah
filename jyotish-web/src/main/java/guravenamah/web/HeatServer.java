@@ -14,10 +14,12 @@ import guravenamah.jyotish.activation.NatalReading;
 import guravenamah.jyotish.activation.PlanetReading;
 import guravenamah.jyotish.activation.Reason;
 import guravenamah.jyotish.activation.Timeline;
+import guravenamah.jyotish.matching.NadiMatch;
 import guravenamah.jyotish.model.Bhava;
 import guravenamah.jyotish.model.BirthData;
 import guravenamah.jyotish.model.Dasa;
 import guravenamah.jyotish.model.Graha;
+import guravenamah.jyotish.model.Nakshatra;
 import guravenamah.jyotish.model.Rashi;
 import guravenamah.jyotish.model.Transit;
 
@@ -46,6 +48,7 @@ import java.util.concurrent.Executors;
  * GET /api/dasha?...birth...[&amp;depth=2]          Vimshottari, depth 1..3
  * GET /api/activation?...birth...&amp;at=2009-06-15[T12:00:00Z]
  * GET /api/timeline?...birth...[&amp;months=1200]    one column per month from birth
+ * GET /api/match/nadi?husband.date=&amp;husband.time=&amp;...&amp;wife.date=&amp;...   a couple compared by nadi
  * GET    /api/people                              saved charts, by name
  * POST   /api/people   (form body: name + birth)  save or replace one; needs header X-GuraveNamah: 1
  * DELETE /api/people?name=                         delete one; needs header X-GuraveNamah: 1
@@ -105,6 +108,7 @@ public final class HeatServer {
         server.createContext("/api/dasha", ex -> api(ex, q -> dasha(read(q), Integer.parseInt(q.getOrDefault("depth", "2")))));
         server.createContext("/api/activation", ex -> api(ex, q -> activation(read(q), instant(required(q, "at")))));
         server.createContext("/api/timeline", ex -> api(ex, q -> timeline(read(q), Integer.parseInt(q.getOrDefault("months", "1200")))));
+        server.createContext("/api/match/nadi", ex -> api(ex, q -> nadi(reader.nadiMatch(partner(q, "husband"), partner(q, "wife")))));
         server.createContext("/api/people", this::people);
         server.setExecutor(Executors.newFixedThreadPool(4));
         server.start();
@@ -213,6 +217,31 @@ public final class HeatServer {
         out.put("monthSeconds", Timeline.MONTH.getSeconds());
         out.put("houses", rows);
         return out;
+    }
+
+    static Map<String, Object> nadi(NadiMatch m) {
+        return ordered("husband", janma(m.husband()), "wife", janma(m.wife()), "balanced", m.balanced(),
+                "dominance", m.dominance() == null ? null : m.dominance().name(),
+                "effects", m.effects().stream().map(Enum::name).toList(), "source", NadiMatch.SOURCE);
+    }
+
+    private static Map<String, Object> janma(Nakshatra n) {
+        return ordered("nakshatra", n.name(), "nadi", n.nadi().name());
+    }
+
+    /** One partner's birth, from the parameters that begin with {@code who} and a dot. Errors say whose birth it is. */
+    private NatalReading partner(Map<String, String> q, String who) {
+        Map<String, String> birth = new HashMap<>();
+        q.forEach((k, v) -> {
+            if (k.startsWith(who + ".")) birth.put(k.substring(who.length() + 1), v);
+        });
+        try {
+            return read(birth);
+        } catch (SwissEphException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException(who + ": " + e.getMessage(), e);
+        }
     }
 
     // ---- Saved charts ----

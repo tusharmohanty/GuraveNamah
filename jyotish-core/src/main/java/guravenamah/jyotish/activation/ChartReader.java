@@ -1,6 +1,7 @@
 package guravenamah.jyotish.activation;
 
 import guravenamah.jyotish.Parashari;
+import guravenamah.jyotish.matching.NadiMatch;
 import guravenamah.jyotish.model.BirthData;
 import guravenamah.jyotish.model.Chart;
 import guravenamah.jyotish.model.Dignity;
@@ -58,6 +59,11 @@ public final class ChartReader {
             rows.add(activation.at(nr, Timeline.middleOf(nr.birth(), m), false).houses());
         }
         return new Timeline(nr.birth(), List.copyOf(rows));
+    }
+
+    /** A couple compared by the nadis of their janma nakshatras. */
+    public NadiMatch nadiMatch(NatalReading husband, NatalReading wife) {
+        return NadiMatch.of(husband.chart(), wife.chart());
     }
 
     private PlanetReading planet(NatalReading nr, Graha g, PlanetScore score) {

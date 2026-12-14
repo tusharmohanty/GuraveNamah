@@ -107,6 +107,35 @@ class HeatServerTest {
         assertTrue(r.body().contains("\"houses\":[[["));
     }
 
+    /** Two unrelated public book charts (Santhanam's Pindayu and Adhana examples) stand in for a couple. */
+    @Test
+    void coupleByNadi() throws Exception {
+        String other = "date=1984-02-17&time=22:35&tz=Asia/Kolkata&lat=28.6139&lon=77.2090";
+        HttpResponse<String> r = get("/api/match/nadi?" + as("husband", BIRTH) + "&" + as("wife", other));
+        assertEquals(200, r.statusCode(), r.body());
+        assertEquals("{\"husband\":{\"nakshatra\":\"KRITTIKA\",\"nadi\":\"ANTYA\"},"
+                + "\"wife\":{\"nakshatra\":\"PURVA_PHALGUNI\",\"nadi\":\"MADHYA\"},\"balanced\":true,"
+                + "\"dominance\":null,\"effects\":[],\"source\":\"confirmed/nadi-dosha.md\"}", r.body());
+        r = get("/api/match/nadi?" + as("husband", BIRTH) + "&" + as("wife", BIRTH));
+        assertEquals("{\"husband\":{\"nakshatra\":\"KRITTIKA\",\"nadi\":\"ANTYA\"},"
+                + "\"wife\":{\"nakshatra\":\"KRITTIKA\",\"nadi\":\"ANTYA\"},\"balanced\":false,"
+                + "\"dominance\":\"WIFE\",\"effects\":[\"WASTE\",\"WHIMSICAL_ATTITUDES\"],\"source\":\"confirmed/nadi-dosha.md\"}", r.body());
+
+        // An error says whose birth it is.
+        r = get("/api/match/nadi?" + as("husband", BIRTH));
+        assertEquals(400, r.statusCode());
+        assertTrue(r.body().contains("wife: missing parameter: date"), r.body());
+        r = get("/api/match/nadi?" + as("husband", BIRTH.replace("lat=13.6667", "lat=99")) + "&" + as("wife", other));
+        assertEquals(400, r.statusCode());
+        assertTrue(r.body().contains("husband: latitude must be within"), r.body());
+        assertEquals(400, get("/api/match/nadi?" + BIRTH).statusCode());
+    }
+
+    /** The birth parameters with {@code who} and a dot in front of each. */
+    private static String as(String who, String birth) {
+        return who + "." + birth.replace("&", "&" + who + ".");
+    }
+
     @Test
     void degreesAndMinutes() throws Exception {
         // 13°40'N 79°20'E is the same place as 13.6667 / 79.3333 to within 0.0001°

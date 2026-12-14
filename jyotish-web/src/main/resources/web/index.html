@@ -174,6 +174,10 @@ GET /api/timeline?...birth...&amp;months=1200
 { "start":"1985-07-05T05:00:00Z", "monthSeconds":2629800,
   "houses":[ [ [dashaA, dashaHeat, transitA, transitHeat], ...12 houses ], ...one row per month ] }
 
+GET /api/match/nadi?husband.date=...&amp;husband.time=...&amp;husband.tz=...&amp;husband.lat=...&amp;husband.lon=...&amp;wife.date=...   (a couple)
+{ "husband":{"nakshatra":"UTTARA_ASHADHA","nadi":"ANTYA"}, "wife":{"nakshatra":"SWATI","nadi":"ANTYA"},
+  "balanced":false, "dominance":"WIFE", "effects":["WASTE","WHIMSICAL_ATTITUDES"], "source":"confirmed/nadi-dosha.md" }
+
 GET /api/people                                     saved charts, kept on the server
 { "people":[ {"name":"...","date":"1985-07-05","time":"10:30","tz":"Asia/Kolkata","lat":"28.61","lon":"77.21"}, ... ] }
 POST /api/people   form body name=...&amp;...birth...   save or replace (header X-GuraveNamah: 1)

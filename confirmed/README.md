@@ -17,7 +17,7 @@ Only general rules go here. Birth data and life events never do.
 
 Source tags:
 - **BPHS**, **Phaladeepika**, **SC** (Sarvartha Chintamani): the classical texts;
-- **Rath**: Pandit Sanjay Rath's lectures, a separate source;
+- **Rath**: Pandit Sanjay Rath's lectures and books, a separate source;
 - **Commentary**: common practice, not a text's words.
 
 | File | Topic | Encoded in | Checked by |
@@ -29,4 +29,5 @@ Source tags:
 | [dignity-and-strength.md](dignity-and-strength.md) | Exaltation, moolatrikona and own sign are strength only (BPHS points 60, 45, 30); benefic or not is a separate rule | `DashaTransitActivation.strength`, `AntardashaRules.onDignityAlone` | `ConfirmedRulesTest`, `ActivationTest`, `AntardashaRulesTest` |
 | [aspects.md](aspects.md) | Rahu and Ketu aspect the 5th, 7th and 9th | `Conventions.PROJECT`, `AspectRules` | `ConfirmedRulesTest` |
 | [nakshatras.md](nakshatras.md) | The 27 nakshatras in order, with their lords, nadis and pada aims | `Nakshatra`, `Pada` (module `jyotish-reference`) | `ConfirmedNakshatrasTest`, `NakshatraTest` |
+| [nadi-dosha.md](nadi-dosha.md) | A couple with both janma nakshatras in one nadi: who dominates and the effect on them (children not yet) | `matching`: `NadiMatch`, `NadiEffect`, `NadiDoshaRules` | `ConfirmedNadiDoshaTest`, `NadiMatchTest` |
 | [education.md](education.md) | Study, a degree included, from the 5th house; the 9th is not study | `AntardashaRules.Theme.LEARNING` | `AntardashaRulesTest` |

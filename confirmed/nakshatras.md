@@ -52,7 +52,8 @@ Every nakshatra has four padas, each with an aim:
 - **Order, lords, nadis and aims:** given by the project owner.
 - **Lords:** also BPHS ch. 46 vv. 12–16 (Vimshottari).
 - **Order and names:** also the slide in Rath's *Nakshatra* lecture.
-- **Nadis and pada aims:** no text cited yet.
+- **Nadis:** Rath, *Brihat Nakshatra*, "Nakshatra Mandala", for 12 of the 27 (those in his examples); all 12 agree.
+- **The other nadis, and the pada aims:** no text cited yet.
 
 ## Encoding
 - `Nakshatra` in `jyotish-reference` is the only place the program keeps these facts. Numbers, starts, padas and the lists
