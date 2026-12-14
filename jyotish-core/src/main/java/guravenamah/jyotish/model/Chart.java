@@ -97,6 +97,16 @@ public final class Chart {
         return positions.get(Graha.MOON).longitude().nakshatra();
     }
 
+    /** The taras counted from the Moon's nakshatra. */
+    public Navatara janmaNavatara() {
+        return new Navatara(janmaNakshatra());
+    }
+
+    /** The taras counted from the lagna's nakshatra. */
+    public Navatara lagnaNavatara() {
+        return new Navatara(lagna.nakshatra());
+    }
+
     /** House (1..12) a graha occupies, counted from the lagna. */
     public int houseOf(Graha g) {
         return lagna.rashi().countTo(positions.get(g).rashi());
