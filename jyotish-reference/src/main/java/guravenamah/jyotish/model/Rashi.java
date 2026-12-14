@@ -63,6 +63,18 @@ public enum Rashi {
         return Modality.values()[ordinal() % 3];
     }
 
+    /**
+     * The badhaka (obstructing) sign for a lagna in this sign, or for any house that falls in it: the 11th from a movable
+     * sign, the 9th from a fixed one, the 7th from a dual one (confirmed/badhaka.md). Its dispositor is {@link #lord()}.
+     */
+    public Rashi badhaka() {
+        return plus(switch (modality()) {
+            case MOVABLE -> 11;
+            case FIXED -> 9;
+            case DUAL -> 7;
+        });
+    }
+
     /** Fire for Aries, then earth, air and water in turn. */
     public Tattva element() {
         return switch (ordinal() % 4) {

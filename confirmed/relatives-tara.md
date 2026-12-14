@@ -45,5 +45,5 @@ Confirmed 2026-12-14: what each member of a family is to every other, by the tar
 - **Scoring:** no score uses it.
 
 ## Not confirmed
-- **The support asked for in rule 5** is not worked out: the code gives every reading and leaves the check to the reader.
+- **The support asked for in rule 5** is not worked out, though the badhaka sign now is (`badhaka.md`): the code gives every reading and leaves the check to the reader.
 - **Changes after marriage or in a dasha**, which the source mentions without a rule.

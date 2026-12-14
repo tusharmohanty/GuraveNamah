@@ -23,6 +23,7 @@ Source tags:
 | File | Topic | Encoded in | Checked by |
 |---|---|---|---|
 | [lordship.md](lordship.md) | Lords of the signs, with the Moon (Taurus), Rahu (Aquarius, Virgo) and Ketu (Scorpio) as co-lords | `Rashi.lords()`, `Chart.housesOwnedBy`, `ParashariDignityCalculator` | `ConfirmedRulesTest` |
+| [badhaka.md](badhaka.md) | The badhaka (obstructing) sign from any lagna or sign | `Rashi.badhaka` (module `jyotish-reference`) | `ConfirmedBadhakaTest` |
 | [body-parts.md](body-parts.md) | Limbs from the house list (Phaladeepika 1.4); drekkana thirds (BPHS 12.12–14) only for left and right | Not encoded yet; applied in the event ledger | — |
 | [functional-nature.md](functional-nature.md) | Natural and functional nature kept apart (e.g. for Libra: Jupiter benefic/malefic); a yogakaraka counts as a benefic in the model (Libra's Saturn); Libra's lagna lord Venus a functional benefic | `ParashariNaturalNatureCalculator`, `FunctionalNatureRules.verdict`, `NatalReading`, `FiveLayerScorer` | `ConfirmedRulesTest` |
 | [node-dignities.md](node-dignities.md) | Rahu exalted in Gemini, moolatrikona Virgo; Ketu exalted in Scorpio, moolatrikona Pisces | `Conventions.PROJECT`, `DignityRules`, `ParashariDignityCalculator` | `ConfirmedRulesTest` |
