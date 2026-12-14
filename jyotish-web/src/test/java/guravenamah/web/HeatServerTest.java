@@ -58,6 +58,8 @@ class HeatServerTest {
         assertTrue(served.contains("\"signs\":[\"Aries\",\"Taurus\""), "signs");
         assertTrue(served.contains("\"PURVA_PHALGUNI\":\"Purva Phalguni\""), "nakshatras");
         assertTrue(served.contains("\"WASTE\":\"heavy waste\""), "effects");
+        assertTrue(served.contains("\"KSHEMA\":\"Kshema\""), "taras");
+        assertTrue(served.contains("\"EXPLOITING\":\"exploiting\""), "manners");
     }
 
     @Test
@@ -110,6 +112,10 @@ class HeatServerTest {
         assertTrue(r.body().contains("\"houses\":[[["));
     }
 
+    private static final String NADI_SOURCE = "{\"author\":\"Sanjay Rath\",\"title\":\"Brihat Nakshatra\",\"edition\":\"ed. Chistabo, 2014\","
+            + "\"section\":\"Naga Nadi\",\"pages\":\"15\",\"after\":null,\"text\":\"Sanjay Rath, Brihat Nakshatra (ed. Chistabo, 2014), "
+            + "\\\"Naga Nadi\\\", p. 15\",\"rule\":\"confirmed/nadi-dosha.md\",\"note\":null}";
+
     /** Two unrelated public book charts (Santhanam's Pindayu and Adhana examples) stand in for a couple. */
     @Test
     void coupleByNadi() throws Exception {
@@ -118,11 +124,11 @@ class HeatServerTest {
         assertEquals(200, r.statusCode(), r.body());
         assertEquals("{\"husband\":{\"nakshatra\":\"KRITTIKA\",\"nadi\":\"ANTYA\"},"
                 + "\"wife\":{\"nakshatra\":\"PURVA_PHALGUNI\",\"nadi\":\"MADHYA\"},\"balanced\":true,"
-                + "\"dominance\":null,\"effects\":[],\"source\":\"confirmed/nadi-dosha.md\"}", r.body());
+                + "\"dominance\":null,\"effects\":[],\"source\":" + NADI_SOURCE + "}", r.body());
         r = get("/api/match/nadi?" + as("husband", BIRTH) + "&" + as("wife", BIRTH));
         assertEquals("{\"husband\":{\"nakshatra\":\"KRITTIKA\",\"nadi\":\"ANTYA\"},"
                 + "\"wife\":{\"nakshatra\":\"KRITTIKA\",\"nadi\":\"ANTYA\"},\"balanced\":false,"
-                + "\"dominance\":\"WIFE\",\"effects\":[\"WASTE\",\"WHIMSICAL_ATTITUDES\"],\"source\":\"confirmed/nadi-dosha.md\"}", r.body());
+                + "\"dominance\":\"WIFE\",\"effects\":[\"WASTE\",\"WHIMSICAL_ATTITUDES\"],\"source\":" + NADI_SOURCE + "}", r.body());
 
         // An error says whose birth it is.
         r = get("/api/match/nadi?" + as("husband", BIRTH));
@@ -132,6 +138,34 @@ class HeatServerTest {
         assertEquals(400, r.statusCode());
         assertTrue(r.body().contains("husband: latitude must be within"), r.body());
         assertEquals(400, get("/api/match/nadi?" + BIRTH).statusCode());
+    }
+
+    /** Public book charts stand in for a family of four: twelve readings, and only the children's have a child's effect. */
+    @Test
+    void familyByTara() throws Exception {
+        String other = "date=1984-02-17&time=22:35&tz=Asia/Kolkata&lat=28.6139&lon=77.2090";
+        HttpResponse<String> r = get("/api/match/taras?" + as("husband", BIRTH) + "&" + as("wife", other) + "&"
+                + as("child.1", BIRTH) + "&" + as("child.2", other));
+        assertEquals(200, r.statusCode(), r.body());
+        assertTrue(r.body().startsWith("{\"members\":[{\"role\":\"HUSBAND\",\"janma\":{\"nakshatra\":\"KRITTIKA\",\"nadi\":\"ANTYA\"}},"
+                + "{\"role\":\"WIFE\","), r.body());
+        assertEquals(12, r.body().split("\"from\":", -1).length - 1);
+        // Purva Phalguni is the 9th from Krittika, and Krittika the 2nd from Purva Phalguni
+        assertTrue(r.body().contains("{\"from\":0,\"to\":1,\"tara\":\"ATIMITRA\",\"manner\":\"BLESSING\",\"tone\":\"SUPPORTIVE\","
+                + "\"childEffect\":null}"), r.body());
+        assertTrue(r.body().contains("{\"from\":1,\"to\":2,\"tara\":\"SAMPAT\",\"manner\":\"BLESSING\",\"tone\":\"SUPPORTIVE\","
+                + "\"childEffect\":\"AUSPICIOUS\"}"), r.body());
+        assertTrue(r.body().endsWith("\"source\":{\"author\":\"Sanjay Rath\",\"title\":\"Brihat Nakshatra\",\"edition\":\"ed. Chistabo, 2014\","
+                + "\"section\":\"Navatara relationships\",\"pages\":\"42–45\",\"after\":\"Garga\",\"text\":\"Sanjay Rath, Brihat Nakshatra "
+                + "(ed. Chistabo, 2014), \\\"Navatara relationships\\\", pp. 42–45, after Garga\",\"rule\":\"confirmed/relatives-tara.md\","
+                + "\"note\":\"The tone is our label for the manner, not the book's.\"}}"), r.body());
+
+        r = get("/api/match/taras?" + as("wife", BIRTH));
+        assertEquals(400, r.statusCode());
+        assertTrue(r.body().contains("at least two members"), r.body());
+        r = get("/api/match/taras?" + as("wife", BIRTH) + "&child.1.date=2001-01-01");
+        assertEquals(400, r.statusCode());
+        assertTrue(r.body().contains("child.1: missing parameter"), r.body());
     }
 
     /** The birth parameters with {@code who} and a dot in front of each. */

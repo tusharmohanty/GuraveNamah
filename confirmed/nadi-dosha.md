@@ -18,14 +18,15 @@ Confirmed 2026-12-14, for the couple only. The effect on children is to be codif
 "Contested" means that neither dominates: the struggle for control goes on.
 
 ## Sources
-- Sanjay Rath, *Brihat Nakshatra*, "Nakshatra Mandala", on Naga Nadi and the Nadi dosha thumb rule (about p. 16).
+- Sanjay Rath, *Brihat Nakshatra* (ed. Chistabo, 2014), chapter "Nakshatra Mandala", "Naga Nadi", p. 15. What he says of
+  children runs on to p. 16.
 - He writes *Adi* for Adya. The nadis he gives for the 12 nakshatras in his examples agree with `nakshatras.md`.
 
 ## Encoding
 - `NadiMatch` is the canonical result, from two charts or two nakshatras: each partner's nakshatra and nadi, balanced or
   not, who dominates, and the effects as codes (`NadiEffect`, which also holds the wording above). The table is in
   `NadiDoshaRules`.
-- `GET /api/match/nadi` in `jyotish-web` returns it as JSON.
+- `GET /api/match/nadi` in `jyotish-web` returns it as JSON, with the source (`Citation`).
 
 ## Left unchanged
 - **Scoring:** no score uses it. It is a yes or no with its effect, not points out of 36.

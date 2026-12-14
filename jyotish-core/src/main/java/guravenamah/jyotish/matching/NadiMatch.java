@@ -1,7 +1,9 @@
 package guravenamah.jyotish.matching;
 
 import guravenamah.jyotish.model.Chart;
+import guravenamah.jyotish.model.Citation;
 import guravenamah.jyotish.model.Nakshatra;
+import guravenamah.jyotish.model.Work;
 
 import java.util.List;
 
@@ -13,8 +15,8 @@ import java.util.List;
  * @param wife     the wife's
  */
 public record NadiMatch(Nakshatra husband, Nakshatra wife) {
-    /** Where the rule is written down, with its source. */
-    public static final String SOURCE = "confirmed/nadi-dosha.md";
+    public static final Citation SOURCE = new Citation(Work.BRIHAT_NAKSHATRA, "Naga Nadi", "15", null,
+            "confirmed/nadi-dosha.md", null);
 
     public static NadiMatch of(Chart husband, Chart wife) {
         return new NadiMatch(husband.janmaNakshatra(), wife.janmaNakshatra());

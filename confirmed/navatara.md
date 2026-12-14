@@ -1,7 +1,7 @@
 # Navatara: the nine taras and their count
 
 Confirmed 2026-12-14: the nine taras with their meanings, and how they are counted. What a planet's tara does in a chart
-or a dasha is not confirmed yet.
+or a dasha is not confirmed yet. Between relatives: `relatives-tara.md`.
 
 ## Rule
 1. The 27 nakshatras are counted from a starting nakshatra in three groups (cycles) of nine. Each nakshatra of a group is

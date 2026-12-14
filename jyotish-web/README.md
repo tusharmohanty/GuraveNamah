@@ -61,11 +61,32 @@ parameters with `husband.` and `wife.` in front:
 { "husband": { "nakshatra": "UTTARA_ASHADHA", "nadi": "ANTYA" },
   "wife":    { "nakshatra": "SWATI",          "nadi": "ANTYA" },
   "balanced": false, "dominance": "WIFE", "effects": ["WASTE", "WHIMSICAL_ATTITUDES"],
-  "source": "confirmed/nadi-dosha.md" }
+  "source": { "author": "Sanjay Rath", "title": "Brihat Nakshatra", "edition": "ed. Chistabo, 2014",
+              "section": "Naga Nadi", "pages": "15", "after": null,
+              "text": "Sanjay Rath, Brihat Nakshatra (ed. Chistabo, 2014), \"Naga Nadi\", p. 15",
+              "rule": "confirmed/nadi-dosha.md", "note": null } }
 ```
+
+`source` cites the book the rule comes from. `text` is the citation in one line, `after` the older authority the book names,
+`rule` the file where the rule was confirmed, and `note` says what in the answer is ours and not the book's. It is `Citation`
+in jyotish-reference.
 
 `dominance` is `HUSBAND`, `WIFE` or `CONTESTED`. For a balanced couple it is null and `effects` is empty. The result is
 `NadiMatch` in jyotish-core, which has the rule and the wording of each effect.
+
+### A family
+
+`GET /api/match/taras` reads every member against every other by tara. It takes two or more births, with `husband.`, `wife.`,
+`child.1.`, `child.2.` and so on in front:
+
+```json
+{ "members": [ { "role": "HUSBAND", "janma": { "nakshatra": "ASHLESHA", "nadi": "ANTYA" } }, ... ],
+  "relations": [ { "from": 0, "to": 1, "tara": "KSHEMA", "manner": "CARING", "tone": "SUPPORTIVE", "childEffect": null }, ... ],
+  "source": { "author": "Sanjay Rath", "section": "Navatara relationships", "pages": "42–45", "after": "Garga", ... } }
+```
+
+`from` and `to` are places in `members`: the relation says what `to` is to `from`. `childEffect` is null unless `to` is a
+child. The result is `FamilyTaras` in jyotish-core.
 
 ## Saved charts
 
@@ -91,8 +112,10 @@ The **Individual / Family** switch beside the title changes the view. Individual
 wife and any number of children above the same chart view:
 
 - A member is a saved chart, or birth details typed into the form. **Show chart** puts that member in the view below.
-- Husband and wife are compared by nadi (`GET /api/match/nadi`). Children show only their own nakshatra and nadi.
-- The comparison reads the Moon's nakshatra at birth. The chart below it is read from the lagna, as in Individual.
+- Husband and wife are compared by nadi (`GET /api/match/nadi`). Children show their own nakshatra and nadi.
+- Everyone is read against everyone else by tara (`GET /api/match/taras`): a family of four gives 4 x 3 = 12 readings, three
+  under each person.
+- Both comparisons read the Moon's nakshatra at birth. The chart below it is read from the lagna, as in Individual.
 
 A saved family is only a name and links to saved charts, in `families.tsv` beside `PEOPLE_FILE`; birth details are never
 copied into it. **Save family** first saves any member who isn't saved yet.

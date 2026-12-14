@@ -101,6 +101,15 @@ body[data-mode=family] .solo,body:not([data-mode=family]) .fam{display:none!impo
 @media(max-width:600px){.members{grid-template-columns:repeat(2,minmax(0,1fr))}.member{padding:8px 10px 10px}.member button,.member select{padding:0 8px}}
 #couple ul{margin:6px 0 0;padding-left:20px}
 #couple p{margin:0}
+.panel.taras{margin-top:14px}
+.relgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:4px 28px}
+.rel h3{font-size:16px;margin:12px 0 0}
+.rel ul{list-style:none;margin:0;padding:0}
+.rel li{display:grid;grid-template-columns:96px 1fr;gap:2px 12px;padding:8px 0;border-top:1px solid var(--rule)}
+.rel li:first-child{border-top:0}
+.rel li>b{overflow-wrap:anywhere}
+.rel li small{display:block;font-size:14px;color:var(--soft)}
+.tag.SUPPORTIVE{background:var(--cool)}.tag.DIFFICULT{background:var(--hot)}.tag.MIXED{background:#7d776c}
 .famsave{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 .famsave label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
 .famsave input{min-height:44px;border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:0 10px}
@@ -118,6 +127,8 @@ body[data-mode=family] .solo,body:not([data-mode=family]) .fam{display:none!impo
     <div class="members" id="members"></div>
     <div class="panel couple"><div id="couple" aria-live="polite"></div>
       <p class="note">Nadis are compared by the janma nakshatra, which is the Moon's nakshatra at birth, not the lagna's. The chart below is read from the lagna.</p></div>
+    <div class="panel taras"><div id="taras" aria-live="polite"></div>
+      <p class="note">Counted from one person's janma nakshatra to the other's. These are traditional readings of the nakshatras alone. Before taking a harsh one literally, the source asks for support from the birth charts: planets in the badhaka sign, its lord, and planets in the 8th sign of its own table, which is often not the 8th house. This page does not check that.</p></div>
     <div class="famsave store" hidden>
       <label>Family name<input id="fn" maxlength="80" autocomplete="off" placeholder="to save this family"></label>
       <button type="button" id="fsave" class="primary">Save family</button><button type="button" id="fdel">Delete family</button>
@@ -212,8 +223,10 @@ GET /api/timeline?...birth...&amp;months=1200
   "houses":[ [ [dashaA, dashaHeat, transitA, transitHeat], ...12 houses ], ...one row per month ] }
 
 GET /api/match/nadi?husband.date=...&amp;husband.time=...&amp;husband.tz=...&amp;husband.lat=...&amp;husband.lon=...&amp;wife.date=...   (a couple)
+GET /api/match/taras?husband.date=...&amp;wife.date=...&amp;child.1.date=...&amp;child.2.date=...   (a family, each to each)
 { "husband":{"nakshatra":"UTTARA_ASHADHA","nadi":"ANTYA"}, "wife":{"nakshatra":"SWATI","nadi":"ANTYA"},
-  "balanced":false, "dominance":"WIFE", "effects":["WASTE","WHIMSICAL_ATTITUDES"], "source":"confirmed/nadi-dosha.md" }
+  "balanced":false, "dominance":"WIFE", "effects":["WASTE","WHIMSICAL_ATTITUDES"],
+  "source":{"author":"Sanjay Rath", "title":"Brihat Nakshatra", "section":"Naga Nadi", "pages":"15", ...} }
 
 GET /api/people                                     saved charts, kept on the server
 { "people":[ {"name":"...","date":"1985-07-05","time":"10:30","tz":"Asia/Kolkata","lat":"28.61","lon":"77.21"}, ... ] }
@@ -235,7 +248,7 @@ DELETE /api/families?name=...                       delete the family, not its m
 const REF=(()=>{const t=document.getElementById('reference').textContent;
   if(t.startsWith('{{')){document.getElementById('status').textContent='This is the source file of the page. Open it from the heat server (jyotish-web), or save a copy from there.';throw new Error('page not served by jyotish-web')}
   return JSON.parse(t)})();
-const NAME=REF.planets, SIGN=REF.signs, NAK=REF.nakshatras, NADI=REF.nadis, DOM=REF.dominance, EFFECT=REF.effects;
+const NAME=REF.planets, SIGN=REF.signs, NAK=REF.nakshatras, NADI=REF.nadis, DOM=REF.dominance, EFFECT=REF.effects, TARA=REF.taras, MEANS=REF.taraMeanings, MANNER=REF.manners, CHILD=REF.childEffects;
 const AB=Object.fromEntries(Object.entries(NAME).map(([id,n])=>[id,n.slice(0,2)]));
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const $=id=>document.getElementById(id);
@@ -457,7 +470,7 @@ const typed=()=>({name:$('nm').value.trim(),date:$('bd').value,time:$('bt').valu
 const clock=t=>t.replace(/^(\d\d:\d\d):00$/,'$1');
 const sameBirth=(a,b)=>clock(a.time)===clock(b.time)&&['date','tz','lat','lon'].every(k=>a[k]===b[k]);
 const newFamily=()=>({name:'',members:[{role:'husband'},{role:'wife'}]});   // member: role, birth, janma, error
-let families=[], fam=newFamily(), pick=0, solo=null, famTok=0, farmed=null, farmT=null, couple=null;
+let families=[], fam=newFamily(), pick=0, solo=null, famTok=0, farmed=null, farmT=null, couple=null, taras=null;
 const fmsg=t=>$('fmsg').textContent=t;
 const title=m=>{const kids=fam.members.filter(x=>x.role==='child');return m.role==='child'?'Child '+(kids.indexOf(m)+1):m.role[0].toUpperCase()+m.role.slice(1)};
 
@@ -479,22 +492,32 @@ function drawMembers(){
     '<button type="button" class="addchild" data-add="1" data-f="add">+ Add child</button>';
   if(was){const el=document.querySelector(`[data-f="${was}"]`);if(el)el.focus()}
   $('bh').textContent='Birth details'+(inFamily()?': '+title(fam.members[pick]).toLowerCase():'');
-  drawCouple();
+  drawCouple();drawTaras();
 }
 function drawCouple(){
-  const kids=fam.members.some(m=>m.role==='child')?'<p class="note">Children show their own nakshatra and nadi. What the couple\'s nadi means for them is not worked out yet.</p>':'';
+  const kids=fam.members.some(m=>m.role==='child')?'<p class="note">What the couple\'s nadi means for the children is not worked out yet. Their taras are below.</p>':'';
   let say='<p>Add a husband and a wife to compare their nadis.</p>';
   const wrong=fam.members.slice(0,2).filter(m=>m.error);
   if(wrong.length)say=`<p>Correct the birth details of ${wrong.map(whom).join(' and ')} to compare their nadis.</p>`;
   else if(couple&&couple.error)say=`<p>${esc(couple.error)}</p>`;
   else if(couple&&couple.balanced)say=`<p><span class="tag" style="background:var(--cool)">balanced</span> Husband and wife are in different nadis: ${NADI[couple.husband.nadi]} and ${NADI[couple.wife.nadi]}.</p>`;
   else if(couple)say=`<p><span class="tag" style="background:var(--hot)">imbalance</span> Both are in ${NADI[couple.husband.nadi]} nadi: ${DOM[couple.dominance]}.</p><ul>${couple.effects.map(e=>`<li>${EFFECT[e]}</li>`).join('')}</ul>`;
-  $('couple').innerHTML=`<h2>Husband and wife</h2>${say}${couple&&couple.source?`<p class="note">Rule and source: ${esc(couple.source)}</p>`:''}${kids}`;
+  $('couple').innerHTML=`<h2>Husband and wife</h2>${say}${couple&&couple.source?`<p class="note">${cite(couple.source)}</p>`:''}${kids}`;
+}
+const cite=s=>`Source: ${esc(s.text)}.${s.note?' '+esc(s.note):''}`;
+/* Everyone to everyone. taras.who holds the members in the order the service numbers them. */
+function drawTaras(){
+  const relative=(from,to)=>from.role==='child'&&to.role!=='child'?(to.role==='husband'?'Father':'Mother'):title(to);
+  let say='<p>Add at least two members to read what each is to the others.</p>';
+  if(taras&&taras.error)say=`<p>${esc(taras.error)}</p>`;
+  else if(taras)say='<div class="relgrid">'+taras.who.map((m,i)=>`<section class="rel"><h3>For ${esc(m.role==='child'?title(m).toLowerCase():'the '+m.role)}${m.birth.name?', '+esc(m.birth.name):''}</h3><ul>`+
+    taras.relations.filter(r=>r.from===i).map(r=>`<li><b>${esc(relative(m,taras.who[r.to]))}</b><span><span class="tag ${r.tone}">${TARA[r.tara]}</span> ${MANNER[r.manner]}<small>${r.childEffect?CHILD[r.childEffect]:MEANS[r.tara]}</small></span></li>`).join('')+'</ul></section>').join('')+`</div><p class="note">${taras.relations.length} readings. ${cite(taras.source)}</p>`;
+  $('taras').innerHTML='<h2>What each is to the others, by tara</h2>'+say;
 }
 const asQuery=(b,pre='')=>FIELDS.slice(1).map(k=>pre+k+'='+encodeURIComponent(b[k])).join('&');
 async function readFamily(){
   const my=++famTok, members=fam.members.slice(), [h,w]=members;
-  couple=null;drawMembers();
+  couple=taras=null;drawMembers();
   await connect();if(my!==famTok)return;
   if(!remote){members.forEach(m=>{if(m.birth&&!m.janma)m.error='Not connected to the heat service.'});drawMembers();return}
   await Promise.all(members.filter(m=>m.birth&&!m.janma).map(async m=>{const b=m.birth;
@@ -502,6 +525,9 @@ async function readFamily(){
   if(my!==famTok)return;
   if(h.janma&&w.janma)try{const c=await getJSON(remote+'/api/match/nadi?'+asQuery(h.birth,'husband.')+'&'+asQuery(w.birth,'wife.'));if(my!==famTok)return;couple=c}
     catch(e){if(my!==famTok)return;couple={error:'The couple could not be compared: '+e.message}}
+  const who=members.filter(m=>m.janma);let k=0;
+  if(who.length>1)try{const t=await getJSON(remote+'/api/match/taras?'+who.map(m=>asQuery(m.birth,(m.role==='child'?'child.'+(++k):m.role)+'.')).join('&'));if(my!==famTok)return;taras={...t,who}}
+    catch(e){if(my!==famTok)return;taras={error:'The family could not be compared: '+e.message}}
   drawMembers();
 }
 /* Put a member's birth in the form below and show their chart */

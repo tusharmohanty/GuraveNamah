@@ -14,9 +14,14 @@ import guravenamah.jyotish.activation.NatalReading;
 import guravenamah.jyotish.activation.PlanetReading;
 import guravenamah.jyotish.activation.Reason;
 import guravenamah.jyotish.activation.Timeline;
+import guravenamah.jyotish.matching.FamilyTaras;
+import guravenamah.jyotish.matching.FamilyTaras.Member;
+import guravenamah.jyotish.matching.FamilyTaras.Role;
 import guravenamah.jyotish.matching.NadiMatch;
+import guravenamah.jyotish.matching.TaraRelation;
 import guravenamah.jyotish.model.Bhava;
 import guravenamah.jyotish.model.BirthData;
+import guravenamah.jyotish.model.Citation;
 import guravenamah.jyotish.model.Dasa;
 import guravenamah.jyotish.model.Graha;
 import guravenamah.jyotish.model.Nakshatra;
@@ -49,6 +54,7 @@ import java.util.concurrent.Executors;
  * GET /api/activation?...birth...&amp;at=2009-06-15[T12:00:00Z]
  * GET /api/timeline?...birth...[&amp;months=1200]    one column per month from birth
  * GET /api/match/nadi?husband.date=&amp;husband.time=&amp;...&amp;wife.date=&amp;...   a couple compared by nadi
+ * GET /api/match/taras?husband.date=&amp;...&amp;wife.date=&amp;...&amp;child.1.date=&amp;...   a family, everyone to everyone
  * GET    /api/people                              saved charts, by name
  * POST   /api/people   (form body: name + birth)  save or replace one; needs header X-GuraveNamah: 1
  * DELETE /api/people?name=                         delete one; needs header X-GuraveNamah: 1
@@ -114,6 +120,7 @@ public final class HeatServer {
         server.createContext("/api/activation", ex -> api(ex, q -> activation(read(q), instant(required(q, "at")))));
         server.createContext("/api/timeline", ex -> api(ex, q -> timeline(read(q), Integer.parseInt(q.getOrDefault("months", "1200")))));
         server.createContext("/api/match/nadi", ex -> api(ex, q -> nadi(reader.nadiMatch(partner(q, "husband"), partner(q, "wife")))));
+        server.createContext("/api/match/taras", ex -> api(ex, q -> taras(new FamilyTaras(members(q)))));
         server.createContext("/api/people", ex -> saved(ex, savedPeople));
         server.createContext("/api/families", ex -> saved(ex, savedFamilies));
         server.setExecutor(Executors.newFixedThreadPool(4));
@@ -229,14 +236,47 @@ public final class HeatServer {
     static Map<String, Object> nadi(NadiMatch m) {
         return ordered("husband", janma(m.husband()), "wife", janma(m.wife()), "balanced", m.balanced(),
                 "dominance", m.dominance() == null ? null : m.dominance().name(),
-                "effects", m.effects().stream().map(Enum::name).toList(), "source", NadiMatch.SOURCE);
+                "effects", m.effects().stream().map(Enum::name).toList(), "source", source(NadiMatch.SOURCE));
+    }
+
+    static Map<String, Object> taras(FamilyTaras f) {
+        List<Object> relations = new ArrayList<>();
+        for (FamilyTaras.Pair p : f.pairs()) {
+            TaraRelation r = p.relation();
+            relations.add(ordered("from", p.from(), "to", p.to(), "tara", r.tara().name(), "manner", r.manner().name(),
+                    "tone", r.tone().name(), "childEffect", r.childEffect() == null ? null : r.childEffect().name()));
+        }
+        return ordered("members", f.members().stream().map(m -> ordered("role", m.role().name(), "janma", janma(m.janma()))).toList(),
+                "relations", relations, "source", source(FamilyTaras.SOURCE));
+    }
+
+    /** Where a canonical result's rule comes from: the book, for whoever receives it, and our own record of the rule. */
+    private static Map<String, Object> source(Citation c) {
+        return ordered("author", c.work().author(), "title", c.work().title(), "edition", c.work().edition(),
+                "section", c.section(), "pages", c.pages(), "after", c.after(), "text", c.text(), "rule", c.rule(), "note", c.note());
     }
 
     private static Map<String, Object> janma(Nakshatra n) {
         return ordered("nakshatra", n.name(), "nadi", n.nadi().name());
     }
 
-    /** One partner's birth, from the parameters that begin with {@code who} and a dot. Errors say whose birth it is. */
+    /** Whoever is given of husband, wife, child.1, child.2, ..., in that order. */
+    private List<Member> members(Map<String, String> q) {
+        List<Member> out = new ArrayList<>();
+        if (given(q, "husband")) out.add(Member.of(Role.HUSBAND, partner(q, "husband").chart()));
+        if (given(q, "wife")) out.add(Member.of(Role.WIFE, partner(q, "wife").chart()));
+        for (int i = 1; given(q, "child." + i); i++) {
+            if (i > MAX_CHILDREN) throw new IllegalArgumentException("more than " + MAX_CHILDREN + " children");
+            out.add(Member.of(Role.CHILD, partner(q, "child." + i).chart()));
+        }
+        return out;
+    }
+
+    private static boolean given(Map<String, String> q, String who) {
+        return q.keySet().stream().anyMatch(k -> k.startsWith(who + "."));
+    }
+
+    /** One member's birth, from the parameters that begin with {@code who} and a dot. Errors say whose birth it is. */
     private NatalReading partner(Map<String, String> q, String who) {
         Map<String, String> birth = new HashMap<>();
         q.forEach((k, v) -> {

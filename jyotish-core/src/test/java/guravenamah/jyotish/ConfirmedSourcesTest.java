@@ -1,0 +1,39 @@
+package guravenamah.jyotish;
+
+import guravenamah.jyotish.matching.FamilyTaras;
+import guravenamah.jyotish.matching.NadiMatch;
+import guravenamah.jyotish.model.Citation;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The source a canonical result cites is the one written down where its rule was confirmed. */
+class ConfirmedSourcesTest {
+
+    @Test
+    void citationsAgreeWithTheConfirmedFiles() throws IOException {
+        for (Citation c : List.of(NadiMatch.SOURCE, FamilyTaras.SOURCE)) {
+            String file = Files.readString(Path.of("..").resolve(c.rule()));
+            int from = file.indexOf("\n## Sources\n");
+            assertTrue(from >= 0, c.rule() + " has no Sources");
+            String sources = file.substring(from, file.indexOf("\n## ", from + 1)).replaceAll("\\s+", " ");
+            for (String part : List.of(c.work().author(), c.work().title(), c.work().edition(), "\"" + c.section() + "\"", c.pages(),
+                    c.after() == null ? "" : "after " + c.after())) {
+                assertTrue(sources.contains(part), c.rule() + " does not name " + part);
+            }
+        }
+    }
+
+    @Test
+    void inOneLine() {
+        assertEquals("Sanjay Rath, Brihat Nakshatra (ed. Chistabo, 2014), \"Navatara relationships\", pp. 42–45, after Garga",
+                FamilyTaras.SOURCE.text());
+        assertEquals("Sanjay Rath, Brihat Nakshatra (ed. Chistabo, 2014), \"Naga Nadi\", p. 15", NadiMatch.SOURCE.text());
+    }
+}
