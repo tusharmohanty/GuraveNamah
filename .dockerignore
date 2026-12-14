@@ -1,4 +1,11 @@
-.git
-.run
+# Only what the image builds need: everything else in the folder stays out of the build context.
+*
+!pom.xml
+!confirmed
+!ephemeris-service
+!jyotish-reference
+!jyotish-core
+!jyotish-web
 **/target
 **/build
+**/.DS_Store
