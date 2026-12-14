@@ -7,6 +7,13 @@ The root `pom.xml` builds every module (run `ephemeris-service/native/build.sh` 
 | `jyotish-reference` | The one reference for `Graha`, `Rashi`, `Nakshatra` and `Pada`: names, lords, nadis, pada aims. Depends on nothing |
 | `ephemeris-service` | Engine: the Swiss Ephemeris through JNI, raw sidereal positions, and the `/chart` REST endpoint |
 | `jyotish-core` | Parashari domain: beans, BPHS rule tables, calculator interfaces and their implementations |
+| `jyotish-web` | Presentation only: the heat viewer page and its REST endpoints |
+
+## Layers
+
+No business logic in the web layer. `jyotish-web` asks `activation.ChartReader` for finished answers and formats them;
+it applies no rule, weight or threshold, in Java or in the page's JavaScript. If the page needs to show something new,
+jyotish-core works it out and the REST answer carries it. `PresentationOnlyTest` in `jyotish-web` checks this.
 
 Planets, signs and nakshatras are always these constants. Written names are only for input (`Graha.find`,
 `Nakshatra.find`) and display. The module uses the package `guravenamah.jyotish.model`, shared with `jyotish-core`.

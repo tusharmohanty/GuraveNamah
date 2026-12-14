@@ -49,6 +49,15 @@ class HeatServerTest {
         assertTrue(r.body().contains("<title>Dasha and Transit Heat</title>"));
     }
 
+    /** The display names come from the Java reference as the page is served. */
+    @Test
+    void pageGetsItsNamesFromTheReference() throws Exception {
+        String served = get("/").body();
+        assertFalse(served.contains(PageReference.PLACEHOLDER));
+        assertTrue(served.contains("\"VENUS\":\"Venus\""), "planets");
+        assertTrue(served.contains("\"signs\":[\"Aries\",\"Taurus\""), "signs");
+    }
+
     @Test
     void natal() throws Exception {
         HttpResponse<String> r = get("/api/natal?" + BIRTH);
@@ -56,6 +65,9 @@ class HeatServerTest {
         assertTrue(r.body().contains("\"birthUtc\":\"1944-05-21T12:31:15Z\""), r.body());   // Asia/Kolkata was +06:30 in 1944
         assertTrue(r.body().contains("\"g\":\"SATURN\""));
         assertTrue(r.body().contains("\"sav\":["));
+        // The page shows each house's sign and lords from here: Scorpio rises, Taurus is the 7th with its co-lord.
+        assertTrue(r.body().contains("{\"house\":1,\"sign\":8,\"lords\":[\"MARS\",\"KETU\"]}"), r.body());
+        assertTrue(r.body().contains("{\"house\":7,\"sign\":2,\"lords\":[\"VENUS\",\"MOON\"]}"), r.body());
         // Every planet carries the Planet Strength Model's E and R, as the scorer gives them.
         assertEquals(9, r.body().split("\"e\":", -1).length - 1, r.body());
         assertEquals(9, r.body().split("\"r\":", -1).length - 1, r.body());

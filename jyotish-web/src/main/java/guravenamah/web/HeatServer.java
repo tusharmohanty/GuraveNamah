@@ -5,26 +5,21 @@ import com.sun.net.httpserver.HttpServer;
 import guravenamah.ephemeris.Json;
 import guravenamah.ephemeris.SwissEph;
 import guravenamah.ephemeris.SwissEphException;
-import guravenamah.jyotish.Parashari;
 import guravenamah.jyotish.activation.Activation;
-import guravenamah.jyotish.activation.DashaTransitActivation;
+import guravenamah.jyotish.activation.ChartReader;
 import guravenamah.jyotish.activation.HouseHeat;
 import guravenamah.jyotish.activation.Layer;
 import guravenamah.jyotish.activation.LordRelation;
 import guravenamah.jyotish.activation.NatalReading;
+import guravenamah.jyotish.activation.PlanetReading;
 import guravenamah.jyotish.activation.Reason;
+import guravenamah.jyotish.activation.Timeline;
+import guravenamah.jyotish.model.Bhava;
 import guravenamah.jyotish.model.BirthData;
-import guravenamah.jyotish.model.Chart;
 import guravenamah.jyotish.model.Dasa;
-import guravenamah.jyotish.model.Dignity;
 import guravenamah.jyotish.model.Graha;
-import guravenamah.jyotish.model.GrahaPosition;
-import guravenamah.jyotish.model.Lordship;
 import guravenamah.jyotish.model.Rashi;
 import guravenamah.jyotish.model.Transit;
-import guravenamah.jyotish.scoring.ChartScore;
-import guravenamah.jyotish.scoring.FiveLayerScorer;
-import guravenamah.jyotish.scoring.PlanetScore;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -33,7 +28,6 @@ import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -45,7 +39,8 @@ import java.util.Map;
 import java.util.concurrent.Executors;
 
 /**
- * The dasha and transit heat viewer: the page at / and its REST endpoints.
+ * The dasha and transit heat viewer: the page at / and its REST endpoints. Presentation only: it reads requests, asks
+ * {@link ChartReader} and writes the answers as JSON. Rules, weights and judgements belong in jyotish-core.
  * <pre>
  * GET /api/natal?date=&amp;time=&amp;tz=&amp;lat=&amp;lon=
  * GET /api/dasha?...birth...[&amp;depth=2]          Vimshottari, depth 1..3
@@ -67,17 +62,12 @@ import java.util.concurrent.Executors;
  * Anyone who can reach the port directly can still read it: keep the server on a trusted network.
  */
 public final class HeatServer {
-    /** Dasha month for the slider and timeline: a Julian year / 12. */
-    public static final Duration MONTH = Duration.ofSeconds((long) (365.25 * 86400 / 12));
     private static final int CACHE = 32;
 
     private static final String CHANGE_HEADER = "X-GuraveNamah";
     private static final int MAX_NAME = 80;
 
-    private final Parashari p = Parashari.standard();
-    /** The Planet Strength Model, for each planet's effective strength (E) and net result (R) in the natal view. */
-    private final FiveLayerScorer scorer = new FiveLayerScorer(p);
-    private final DashaTransitActivation activation = new DashaTransitActivation(p);
+    private final ChartReader reader = new ChartReader();
     private final Map<String, NatalReading> cache = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, NatalReading> e) {
@@ -124,30 +114,32 @@ public final class HeatServer {
     // ---- Endpoints ----
 
     Map<String, Object> natal(NatalReading nr) {
-        Chart c = nr.chart();
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("birthUtc", instantOf(c.julianDayUt()).toString());
-        out.put("lagna", ordered("sign", c.lagnaRashi().number(), "deg", round(c.lagna().degreeInSign(), 2)));
+        out.put("birthUtc", nr.birth().toString());
+        out.put("lagna", ordered("sign", nr.chart().lagnaRashi().number(), "deg", round(nr.chart().lagna().degreeInSign(), 2)));
+        List<Object> houses = new ArrayList<>(12);
+        for (Bhava b : nr.chart().bhavas()) {
+            houses.add(ordered("house", b.number(), "sign", b.rashi().number(),
+                    "lords", b.rashi().lords().stream().map(Enum::name).toList()));
+        }
+        out.put("houses", houses);
         List<Object> planets = new ArrayList<>();
-        ChartScore score = scorer.score(c);
-        for (Graha g : Graha.values()) {
-            GrahaPosition pos = c.position(g);
+        for (PlanetReading r : reader.planets(nr)) {
             Map<String, Object> m = new LinkedHashMap<>();
-            m.put("g", g.name());
-            m.put("lon", round(pos.longitude().degrees(), 3));
-            m.put("sign", pos.rashi().number());
-            m.put("house", c.houseOf(g));
-            m.put("retro", pos.retrograde());
-            m.put("nakshatra", pos.longitude().nakshatra().name());
-            m.put("pada", pos.longitude().pada());
-            m.put("natural", nr.natural().get(g) > 0 ? "BENEFIC" : "MALEFIC");
-            m.put("functional", round(nr.functional().get(g), 3));
-            m.put("yogakaraka", !g.isNode() && p.lordship().lordship(c, g).has(Lordship.Role.YOGAKARAKA));
-            m.put("dignity", dignityShown(p, c, g));
-            m.put("owns", c.housesOwnedBy(g));
-            PlanetScore s = score.planets().get(g);
-            m.put("e", round(s.e(), 3));   // effective strength: K x C x (1 + 0.25 SC)
-            m.put("r", round(s.r(), 3));   // net result: E x clip(O + 0.25 I)
+            m.put("g", r.graha().name());
+            m.put("lon", round(r.longitude().degrees(), 3));
+            m.put("sign", r.longitude().rashi().number());
+            m.put("house", r.house());
+            m.put("retro", r.retrograde());
+            m.put("nakshatra", r.longitude().nakshatra().name());
+            m.put("pada", r.longitude().pada());
+            m.put("natural", r.benefic() ? "BENEFIC" : "MALEFIC");
+            m.put("functional", round(r.functional(), 3));
+            m.put("yogakaraka", r.yogakaraka());
+            m.put("dignity", r.dignity() == null ? null : r.dignity().name());
+            m.put("owns", r.owns());
+            m.put("e", round(r.strength(), 3));
+            m.put("r", round(r.result(), 3));
             planets.add(m);
         }
         out.put("planets", planets);
@@ -166,7 +158,7 @@ public final class HeatServer {
     }
 
     Map<String, Object> activation(NatalReading nr, Instant at) {
-        Activation a = activation.at(nr, at, true);
+        Activation a = reader.at(nr, at);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("at", at.toString());
         List<Object> running = new ArrayList<>();
@@ -177,8 +169,8 @@ public final class HeatServer {
         out.put("running", running);
         List<Object> rel = new ArrayList<>();
         for (LordRelation r : a.relations()) {
-            rel.add(ordered("from", r.from().name(), "to", r.to().name(), "dist", r.distance(), "tone", r.tone().name(),
-                    "bias", r.bias()));
+            rel.add(ordered("from", r.from().name(), "to", r.to().name(), "dist", r.distance(),
+                    "reverse", r.reverseDistance(), "tone", r.tone().name(), "bias", r.bias()));
         }
         out.put("relations", rel);
         List<Object> houses = new ArrayList<>();
@@ -192,6 +184,7 @@ public final class HeatServer {
             m.put("g", t.graha().name());
             m.put("lon", round(t.longitude().degrees(), 3));
             m.put("sign", t.longitude().rashi().number());
+            m.put("deg", round(t.longitude().degreeInSign(), 3));
             m.put("house", t.houseFromLagna());
             m.put("retro", t.retrograde());
             m.put("bav", t.bindus());
@@ -205,21 +198,19 @@ public final class HeatServer {
     /** Compact: houses[month] = 12 x [dasha activation, dasha heat, transit activation, transit heat]. */
     Map<String, Object> timeline(NatalReading nr, int months) {
         if (months < 1 || months > 1500) throw new IllegalArgumentException("months must be 1..1500");
-        Instant birth = instantOf(nr.chart().julianDayUt());
+        Timeline t = reader.timeline(nr, months);
         List<Object> rows = new ArrayList<>(months);
-        for (int m = 0; m < months; m++) {
-            Instant at = birth.plus(MONTH.multipliedBy(m)).plus(MONTH.dividedBy(2));
-            Activation a = activation.at(nr, at, false);
+        for (List<HouseHeat> month : t.houses()) {
             List<Object> row = new ArrayList<>(12);
-            for (HouseHeat h : a.houses()) {
+            for (HouseHeat h : month) {
                 row.add(List.of(round(h.dasha().activation(), 3), round(h.dasha().heat(), 3),
                         round(h.transit().activation(), 3), round(h.transit().heat(), 3)));
             }
             rows.add(row);
         }
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("start", birth.toString());
-        out.put("monthSeconds", MONTH.getSeconds());
+        out.put("start", t.birth().toString());
+        out.put("monthSeconds", Timeline.MONTH.getSeconds());
         out.put("houses", rows);
         return out;
     }
@@ -296,6 +287,7 @@ public final class HeatServer {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("a", round(l.activation(), 3));
         m.put("heat", round(l.heat(), 3));
+        m.put("tone", l.tone().name());
         m.put("raw", round(l.raw(), 3));
         if (why) {
             List<Object> w = new ArrayList<>();
@@ -326,7 +318,7 @@ public final class HeatServer {
             NatalReading nr = cache.get(key);
             if (nr != null) return nr;
         }
-        NatalReading nr = activation.read(p.charts().build(b));
+        NatalReading nr = reader.read(b);
         synchronized (cache) {
             cache.put(key, nr);
         }
@@ -335,10 +327,6 @@ public final class HeatServer {
 
     static Instant instant(String s) {
         return s.length() == 10 ? Instant.parse(s + "T12:00:00Z") : Instant.parse(s);
-    }
-
-    static Instant instantOf(double jd) {
-        return Instant.ofEpochMilli(Math.round((jd - 2440587.5) * 86400000.0));
     }
 
     static double round(double x, int places) {
@@ -377,7 +365,8 @@ public final class HeatServer {
             return;
         }
         try (InputStream in = HeatServer.class.getResourceAsStream("/web/index.html")) {
-            byte[] bytes = in.readAllBytes();
+            byte[] bytes = PageReference.into(new String(in.readAllBytes(), StandardCharsets.UTF_8))
+                    .getBytes(StandardCharsets.UTF_8);
             ex.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
             ex.sendResponseHeaders(200, bytes.length);
             try (OutputStream os = ex.getResponseBody()) {
@@ -412,16 +401,5 @@ public final class HeatServer {
         try (OutputStream os = ex.getResponseBody()) {
             os.write(bytes);
         }
-    }
-
-    /**
-     * A graha's dignity for display. The nodes show only their sign dignities (confirmed/node-dignities.md and
-     * lordship.md); friendship with a sign lord is not judged for them.
-     */
-    private static String dignityShown(Parashari p, Chart c, Graha g) {
-        Dignity d = p.dignity().dignity(c, g);
-        boolean bySign = d == Dignity.EXALTED || d == Dignity.DEBILITATED || d == Dignity.MOOLATRIKONA
-                || d == Dignity.OWN_SIGN;
-        return g.isNode() && !bySign ? null : d.name();
     }
 }

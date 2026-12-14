@@ -11,4 +11,13 @@ import java.util.List;
  * @param why         the contributions, empty when reasons were not requested
  */
 public record Layer(double activation, double heat, double raw, List<Reason> why) {
+    /** Heat within this of zero leans neither way. */
+    static final double MIXED_WITHIN = 0.15;
+
+    public enum Tone { HOT, MIXED, COOL }
+
+    /** The heat in a word. */
+    public Tone tone() {
+        return heat > MIXED_WITHIN ? Tone.HOT : heat < -MIXED_WITHIN ? Tone.COOL : Tone.MIXED;
+    }
 }

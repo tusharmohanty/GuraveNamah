@@ -3,10 +3,12 @@ package guravenamah.jyotish.activation;
 import guravenamah.jyotish.model.Ashtakavarga;
 import guravenamah.jyotish.model.CharaKarakas;
 import guravenamah.jyotish.model.Chart;
+import guravenamah.jyotish.model.Dasa;
 import guravenamah.jyotish.model.Graha;
 import guravenamah.jyotish.model.VargaChart;
 import guravenamah.jyotish.model.Vimshottari;
 
+import java.time.Instant;
 import java.util.Map;
 
 /**
@@ -20,6 +22,11 @@ import java.util.Map;
 public record NatalReading(Chart chart, Vimshottari dasha, Ashtakavarga ashtakavarga,
                            Map<Graha, Double> functional, Map<Graha, Double> natural,
                            CharaKarakas karakas, VargaChart navamsa) {
+
+    /** The moment of birth. */
+    public Instant birth() {
+        return Dasa.toInstant(chart.julianDayUt());
+    }
 
     /** Direction of a planet as a dasha lord or influence: -(0.5 natural + 0.5 functional), so +1 is hot. */
     public double heat(Graha g) {

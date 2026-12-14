@@ -1,0 +1,49 @@
+package guravenamah.web;
+
+import guravenamah.jyotish.model.Graha;
+import guravenamah.jyotish.model.Nakshatra;
+import guravenamah.jyotish.model.Rashi;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** The web layer displays; it decides nothing (docs/architecture.md, "Layers"). */
+class PresentationOnlyTest {
+
+    /** The server asks ChartReader for answers. It may not reach the rule tables, the calculators or the scorer. */
+    @Test
+    void serverUsesNoRulesOrCalculators() throws IOException {
+        Pattern engine = Pattern.compile("guravenamah\\.jyotish\\.(rules|calc|scoring|Parashari|activation\\.(DashaTransitActivation|AntardashaRules))");
+        List<String> found = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(Path.of("src/main/java"))) {
+            for (Path f : files.filter(x -> x.toString().endsWith(".java")).toList()) {
+                for (String line : Files.readAllLines(f)) if (engine.matcher(line).find()) found.add(f.getFileName() + ": " + line.strip());
+            }
+        }
+        assertEquals(List.of(), found);
+    }
+
+    /** A script that names no planet, sign or nakshatra cannot hold a rule about one. */
+    @Test
+    void pageScriptNamesNoPlanetSignOrNakshatra() throws IOException {
+        String page = Files.readString(Path.of("src/main/resources/web/index.html"));
+        String script = page.substring(page.lastIndexOf("<script>"), page.lastIndexOf("</script>"));
+        List<String> found = new ArrayList<>();
+        for (Graha g : Graha.values()) names(script, found, g.name(), g.western());
+        for (Rashi r : Rashi.values()) names(script, found, r.name(), r.western(), r.sanskrit());
+        for (Nakshatra n : Nakshatra.values()) names(script, found, n.name(), n.displayName());
+        assertEquals(List.of(), found);
+    }
+
+    private static void names(String script, List<String> found, String... names) {
+        for (String n : names) if (Pattern.compile("\\b" + n + "\\b").matcher(script).find()) found.add(n);
+    }
+}

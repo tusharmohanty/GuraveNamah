@@ -11,6 +11,11 @@ import guravenamah.jyotish.model.Graha;
 public record LordRelation(Graha from, Graha to, int distance, Tone tone, double bias) {
     public enum Tone { TENSE, SUPPORTIVE, NEUTRAL }
 
+    /** The same distance counted the other way, {@code to} back to {@code from}: 12 for 2, 8 for 6, 1 for 1. */
+    public int reverseDistance() {
+        return Math.floorMod(1 - distance, 12) + 1;
+    }
+
     /** 2/12 and 6/8 are tense; same sign, kendras (4/10, 7) and trines (5/9) support; 3/11 is neutral. */
     public static LordRelation of(Graha from, Graha to, int distance) {
         return switch (distance) {

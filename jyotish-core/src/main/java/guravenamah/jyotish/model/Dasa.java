@@ -33,7 +33,8 @@ public record Dasa(List<Graha> lords, double startJd, double endJd, double years
         return jd >= startJd && jd < endJd;
     }
 
-    static Instant toInstant(double jd) {
+    /** A Julian day (UT) as an instant. */
+    public static Instant toInstant(double jd) {
         double seconds = (jd - 2440587.5) * 86400.0;
         return Instant.ofEpochMilli(Math.round(seconds * 1000));
     }

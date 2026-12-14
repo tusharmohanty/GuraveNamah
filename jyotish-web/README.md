@@ -22,8 +22,17 @@ On macOS the library is `libswejni.dylib` instead of `libswejni.so`; the Maven b
 Open http://localhost:8080/. Or with Docker: `docker build -f jyotish-web/Dockerfile -t guravenamah/jyotish-web .`
 then `docker run -p 8080:8080 guravenamah/jyotish-web`.
 
-Opened from anywhere else (a file or a hosted copy) the page shows a made-up sample chart, unless a service
-address is typed into the form.
+The page needs a running server: without one it says it is not connected and shows no chart. A copy saved from the
+server (`curl http://localhost:8080/ > heat.html`) works from anywhere once a service address is typed into the form.
+The source file in `src/main/resources` does not work by itself, because the server writes the planet and sign names
+into the page as it sends it (`PageReference`).
+
+## Presentation only
+
+This module holds no astrology. `HeatServer` reads requests, asks `ChartReader` in jyotish-core and writes the answers
+as JSON; the page draws them. Rules, weights, thresholds, which house a sign falls in, and words such as "tense" or
+"hot" are all decided in jyotish-core. `PresentationOnlyTest` fails if the server reaches past `ChartReader` or the
+page's script names a planet, sign or nakshatra.
 
 ## Endpoints
 
@@ -34,7 +43,7 @@ longitude are decimal degrees (`28.6167`, south and west negative) or degrees an
 
 | Endpoint | Extra parameters | Returns |
 |---|---|---|
-| `GET /api/natal` | | birth instant (UTC), lagna, nine planets (sign, house, nakshatra, pada, natural and functional nature, dignity, houses owned), BAV and SAV |
+| `GET /api/natal` | | birth instant (UTC), lagna, twelve houses (sign and lords, primary lord first), nine planets (sign, house, nakshatra, pada, natural and functional nature, dignity, houses owned), BAV and SAV |
 | `GET /api/dasha` | `depth` 1..3 (default 2) | Vimshottari periods with start and end instants |
 | `GET /api/activation` | `at` (date or instant) | running MD/AD/PD, lord relations, per-house dasha and transit heat with reasons, transits |
 | `GET /api/timeline` | `months` (default 1200) | per month from birth, per house: dasha activation, dasha heat, transit activation, transit heat |
