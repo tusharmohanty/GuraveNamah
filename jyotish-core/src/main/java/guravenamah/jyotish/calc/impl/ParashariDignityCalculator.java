@@ -30,7 +30,7 @@ public final class ParashariDignityCalculator implements DignityCalculator {
         Rashi r = p.rashi();
         double deg = p.longitude().degreeInSign();
         DignityRules.Exaltation ex = DignityRules.exaltation(g, conventions);
-        DignityRules.Moolatrikona mt = DignityRules.moolatrikona(g);
+        DignityRules.Moolatrikona mt = DignityRules.moolatrikona(g, conventions);
 
         if (r == ex.sign()) {
             // Exaltation sign shared with moolatrikona/own sign (Mercury in Virgo, Moon in Taurus):
@@ -42,7 +42,7 @@ public final class ParashariDignityCalculator implements DignityCalculator {
         }
         if (r == ex.debilitationSign()) return Dignity.DEBILITATED;
         if (mt != null && mt.contains(r, deg)) return Dignity.MOOLATRIKONA;
-        if (r.lord() == g) return Dignity.OWN_SIGN;
+        if (r.lords().contains(g)) return Dignity.OWN_SIGN;   // includes Rahu in Aquarius, Ketu in Scorpio
         return switch (relationships.compound(chart, g, r.lord())) {
             case GREAT_FRIEND -> Dignity.GREAT_FRIEND;
             case FRIEND -> Dignity.FRIEND;

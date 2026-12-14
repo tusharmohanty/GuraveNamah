@@ -1,18 +1,20 @@
 package guravenamah.jyotish.model;
 
+import java.util.List;
+
 /** The twelve signs. {@link #number()} is 1 for Aries, as in the rulebook's code conventions. */
 public enum Rashi {
     ARIES("Mesha", Graha.MARS),
-    TAURUS("Vrishabha", Graha.VENUS),
+    TAURUS("Vrishabha", Graha.VENUS, Graha.MOON),
     GEMINI("Mithuna", Graha.MERCURY),
     CANCER("Karka", Graha.MOON),
     LEO("Simha", Graha.SUN),
-    VIRGO("Kanya", Graha.MERCURY),
+    VIRGO("Kanya", Graha.MERCURY, Graha.RAHU),
     LIBRA("Tula", Graha.VENUS),
-    SCORPIO("Vrishchika", Graha.MARS),
+    SCORPIO("Vrishchika", Graha.MARS, Graha.KETU),
     SAGITTARIUS("Dhanu", Graha.JUPITER),
     CAPRICORN("Makara", Graha.SATURN),
-    AQUARIUS("Kumbha", Graha.SATURN),
+    AQUARIUS("Kumbha", Graha.SATURN, Graha.RAHU),
     PISCES("Meena", Graha.JUPITER);
 
     public enum Modality { MOVABLE, FIXED, DUAL }
@@ -21,10 +23,19 @@ public enum Rashi {
 
     private final String sanskrit;
     private final Graha lord;
+    private final List<Graha> lords;
 
     Rashi(String sanskrit, Graha lord) {
         this.sanskrit = sanskrit;
         this.lord = lord;
+        this.lords = List.of(lord);
+    }
+
+    /** A sign with a co-lord: the Moon for Taurus, Rahu for Aquarius and Virgo, Ketu for Scorpio (confirmed/lordship.md). */
+    Rashi(String sanskrit, Graha lord, Graha coLord) {
+        this.sanskrit = sanskrit;
+        this.lord = lord;
+        this.lords = List.of(lord, coLord);
     }
 
     /** "Aries". */
@@ -36,8 +47,14 @@ public enum Rashi {
         return sanskrit;
     }
 
+    /** The primary lord: the dispositor of a graha in this sign, and the lord for friendship and dignity. */
     public Graha lord() {
         return lord;
+    }
+
+    /** Every lord of this sign, primary first: Saturn and Rahu for Aquarius, Mars and Ketu for Scorpio. */
+    public List<Graha> lords() {
+        return lords;
     }
 
     public int number() {

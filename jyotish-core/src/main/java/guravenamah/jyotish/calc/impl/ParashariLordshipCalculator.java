@@ -39,7 +39,7 @@ public final class ParashariLordshipCalculator implements LordshipCalculator {
         }
         if (kendra && trikona) roles.add(Role.YOGAKARAKA);
 
-        FunctionalNature stated = FunctionalNatureRules.stated(chart.lagnaRashi(), g);
+        FunctionalNature stated = FunctionalNatureRules.verdict(chart.lagnaRashi(), g);
         return new Lordship(g, houses, roles, stated != null ? stated : byGeneralRules(g, roles));
     }
 

@@ -16,11 +16,15 @@ import guravenamah.jyotish.activation.Reason;
 import guravenamah.jyotish.model.BirthData;
 import guravenamah.jyotish.model.Chart;
 import guravenamah.jyotish.model.Dasa;
+import guravenamah.jyotish.model.Dignity;
 import guravenamah.jyotish.model.Graha;
 import guravenamah.jyotish.model.GrahaPosition;
 import guravenamah.jyotish.model.Lordship;
 import guravenamah.jyotish.model.Rashi;
 import guravenamah.jyotish.model.Transit;
+import guravenamah.jyotish.scoring.ChartScore;
+import guravenamah.jyotish.scoring.FiveLayerScorer;
+import guravenamah.jyotish.scoring.PlanetScore;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -71,6 +75,8 @@ public final class HeatServer {
     private static final int MAX_NAME = 80;
 
     private final Parashari p = Parashari.standard();
+    /** The Planet Strength Model, for each planet's effective strength (E) and net result (R) in the natal view. */
+    private final FiveLayerScorer scorer = new FiveLayerScorer(p);
     private final DashaTransitActivation activation = new DashaTransitActivation(p);
     private final Map<String, NatalReading> cache = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
@@ -123,6 +129,7 @@ public final class HeatServer {
         out.put("birthUtc", instantOf(c.julianDayUt()).toString());
         out.put("lagna", ordered("sign", c.lagnaRashi().number(), "deg", round(c.lagna().degreeInSign(), 2)));
         List<Object> planets = new ArrayList<>();
+        ChartScore score = scorer.score(c);
         for (Graha g : Graha.values()) {
             GrahaPosition pos = c.position(g);
             Map<String, Object> m = new LinkedHashMap<>();
@@ -136,8 +143,11 @@ public final class HeatServer {
             m.put("natural", nr.natural().get(g) > 0 ? "BENEFIC" : "MALEFIC");
             m.put("functional", round(nr.functional().get(g), 3));
             m.put("yogakaraka", !g.isNode() && p.lordship().lordship(c, g).has(Lordship.Role.YOGAKARAKA));
-            m.put("dignity", g.isNode() ? null : p.dignity().dignity(c, g).name());
+            m.put("dignity", dignityShown(p, c, g));
             m.put("owns", c.housesOwnedBy(g));
+            PlanetScore s = score.planets().get(g);
+            m.put("e", round(s.e(), 3));   // effective strength: K x C x (1 + 0.25 SC)
+            m.put("r", round(s.r(), 3));   // net result: E x clip(O + 0.25 I)
             planets.add(m);
         }
         out.put("planets", planets);
@@ -402,5 +412,16 @@ public final class HeatServer {
         try (OutputStream os = ex.getResponseBody()) {
             os.write(bytes);
         }
+    }
+
+    /**
+     * A graha's dignity for display. The nodes show only their sign dignities (confirmed/node-dignities.md and
+     * lordship.md); friendship with a sign lord is not judged for them.
+     */
+    private static String dignityShown(Parashari p, Chart c, Graha g) {
+        Dignity d = p.dignity().dignity(c, g);
+        boolean bySign = d == Dignity.EXALTED || d == Dignity.DEBILITATED || d == Dignity.MOOLATRIKONA
+                || d == Dignity.OWN_SIGN;
+        return g.isNode() && !bySign ? null : d.name();
     }
 }

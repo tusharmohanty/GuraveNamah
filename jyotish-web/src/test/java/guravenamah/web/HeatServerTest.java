@@ -56,6 +56,19 @@ class HeatServerTest {
         assertTrue(r.body().contains("\"birthUtc\":\"1944-05-21T12:31:15Z\""), r.body());   // Asia/Kolkata was +06:30 in 1944
         assertTrue(r.body().contains("\"g\":\"SATURN\""));
         assertTrue(r.body().contains("\"sav\":["));
+        // Every planet carries the Planet Strength Model's E and R, as the scorer gives them.
+        assertEquals(9, r.body().split("\"e\":", -1).length - 1, r.body());
+        assertEquals(9, r.body().split("\"r\":", -1).length - 1, r.body());
+        var p = guravenamah.jyotish.Parashari.standard();
+        var chart = p.charts().build(new guravenamah.jyotish.model.BirthData(null, java.time.LocalDate.of(1944, 5, 21),
+                java.time.LocalTime.of(19, 1, 15), "Asia/Kolkata", 13.6667, 79.3333, null));
+        var saturn = new guravenamah.jyotish.scoring.FiveLayerScorer(p).score(chart).planets()
+                .get(guravenamah.jyotish.model.Graha.SATURN);
+        var m = java.util.regex.Pattern.compile("\"g\":\"SATURN\"[^}]*\"e\":(-?[0-9.]+),\"r\":(-?[0-9.]+)")
+                .matcher(r.body());
+        assertTrue(m.find(), r.body());
+        assertEquals(saturn.e(), Double.parseDouble(m.group(1)), 1e-3);
+        assertEquals(saturn.r(), Double.parseDouble(m.group(2)), 1e-3);
     }
 
     @Test

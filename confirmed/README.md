@@ -1,0 +1,32 @@
+# Confirmed rules
+
+The rules and conventions the project owner has confirmed. The code encodes these files, and tests check the code
+against them: if a file and the code disagree, the build fails.
+
+A rule enters this folder only once it is confirmed, with the date. Until then it is a proposal: in the docs,
+the code's [VARIANT] notes, or the owner's local notes. Proposals cite their sources but are not binding.
+
+Each entry gives:
+- the rule;
+- its sources, cited by chapter and verse (texts are not quoted at length; the repository is public);
+- the date it was confirmed;
+- what it changes in the code;
+- what it deliberately leaves unchanged.
+
+Only general rules go here. Birth data and life events never do.
+
+Source tags:
+- **BPHS**, **Phaladeepika**, **SC** (Sarvartha Chintamani): the classical texts;
+- **Rath**: Pandit Sanjay Rath's lectures, a separate source;
+- **Commentary**: common practice, not a text's words.
+
+| File | Topic | Encoded in | Checked by |
+|---|---|---|---|
+| [lordship.md](lordship.md) | Lords of the signs, with the Moon (Taurus), Rahu (Aquarius, Virgo) and Ketu (Scorpio) as co-lords | `Rashi.lords()`, `Chart.housesOwnedBy`, `ParashariDignityCalculator` | `ConfirmedRulesTest` |
+| [body-parts.md](body-parts.md) | Limbs from the house list (Phaladeepika 1.4); drekkana thirds (BPHS 12.12–14) only for left and right | Not encoded yet; applied in the event ledger | — |
+| [functional-nature.md](functional-nature.md) | Natural and functional nature kept apart (e.g. for Libra: Jupiter benefic/malefic); a yogakaraka counts as a benefic in the model (Libra's Saturn); Libra's lagna lord Venus a functional benefic | `ParashariNaturalNatureCalculator`, `FunctionalNatureRules.verdict`, `NatalReading`, `FiveLayerScorer` | `ConfirmedRulesTest` |
+| [node-dignities.md](node-dignities.md) | Rahu exalted in Gemini, moolatrikona Virgo; Ketu exalted in Scorpio, moolatrikona Pisces | `Conventions.PROJECT`, `DignityRules`, `ParashariDignityCalculator` | `ConfirmedRulesTest` |
+| [dignity-and-strength.md](dignity-and-strength.md) | Exaltation, moolatrikona and own sign are strength only (BPHS points 60, 45, 30); benefic or not is a separate rule | `DashaTransitActivation.strength`, `AntardashaRules.onDignityAlone` | `ConfirmedRulesTest`, `ActivationTest`, `AntardashaRulesTest` |
+| [aspects.md](aspects.md) | Rahu and Ketu aspect the 5th, 7th and 9th | `Conventions.PROJECT`, `AspectRules` | `ConfirmedRulesTest` |
+| [nakshatras.md](nakshatras.md) | The 27 nakshatras in order, with their lords, nadis and pada aims | `Nakshatra`, `Pada` (module `jyotish-reference`) | `ConfirmedNakshatrasTest`, `NakshatraTest` |
+| [education.md](education.md) | Study, a degree included, from the 5th house; the 9th is not study | `AntardashaRules.Theme.LEARNING` | `AntardashaRulesTest` |

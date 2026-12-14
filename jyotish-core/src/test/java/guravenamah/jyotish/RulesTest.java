@@ -38,7 +38,10 @@ class RulesTest {
         assertEquals(9, c.houseOf(JUPITER));
         assertEquals(Rashi.CANCER, c.bhava(9).rashi());
         assertEquals(List.of(2, 5), c.housesOwnedBy(JUPITER));
-        assertEquals(List.of(), c.housesOwnedBy(RAHU));
+        // Co-lords (confirmed/lordship.md): Rahu owns Aquarius and Virgo, here the 4th and 11th; Ketu owns Scorpio,
+        // the lagna
+        assertEquals(List.of(4, 11), c.housesOwnedBy(RAHU));
+        assertEquals(List.of(1), c.housesOwnedBy(KETU));
         assertTrue(c.bhava(9).occupants().contains(JUPITER));
     }
 
@@ -55,9 +58,24 @@ class RulesTest {
         assertEquals(Dignity.MOOLATRIKONA, dignityOf(SUN, Rashi.LEO, 5));
         assertEquals(Dignity.OWN_SIGN, dignityOf(SUN, Rashi.LEO, 25));
         assertEquals(Dignity.DEBILITATED, dignityOf(SUN, Rashi.LIBRA, 25));
-        // Nodes follow the project convention (Taurus/Scorpio).
-        assertEquals(Dignity.EXALTED, dignityOf(RAHU, Rashi.TAURUS, 12));
+        // Nodes follow the project convention (confirmed/node-dignities.md): Rahu exalted in Gemini,
+        // debilitated in Sagittarius, moolatrikona Virgo, own signs Aquarius and Virgo; Ketu exalted in Scorpio (also
+        // his own sign: exaltation comes first), debilitated in Taurus, moolatrikona Pisces.
+        assertEquals(Dignity.EXALTED, dignityOf(RAHU, Rashi.GEMINI, 12));
+        assertEquals(Dignity.DEBILITATED, dignityOf(RAHU, Rashi.SAGITTARIUS, 12));
+        assertEquals(Dignity.MOOLATRIKONA, dignityOf(RAHU, Rashi.VIRGO, 2));
+        assertEquals(Dignity.OWN_SIGN, dignityOf(RAHU, Rashi.AQUARIUS, 12));
+        assertEquals(Dignity.EXALTED, dignityOf(KETU, Rashi.SCORPIO, 12));
         assertEquals(Dignity.DEBILITATED, dignityOf(KETU, Rashi.TAURUS, 12));
+        assertEquals(Dignity.MOOLATRIKONA, dignityOf(KETU, Rashi.PISCES, 2));
+        // The classical alternative (BPHS 47.34-39, SC 16.1): Taurus/Scorpio, no node moolatrikona.
+        var classical = Parashari.create(new Conventions(false, Conventions.NodeAspects.FIFTH_SEVENTH_NINTH,
+                Conventions.NodeExaltation.TAURUS_SCORPIO, Conventions.BrightMoon.MORE_THAN_72_DEG_FROM_SUN, false,
+                Conventions.GRAHANA_SAME_SIGN, Conventions.KartariNature.NATURAL));
+        assertEquals(Dignity.EXALTED,
+                classical.dignity().dignity(Charts.lagna(Rashi.ARIES, 1).put(RAHU, Rashi.TAURUS, 12).chart(), RAHU));
+        assertNotEquals(Dignity.MOOLATRIKONA,
+                classical.dignity().dignity(Charts.lagna(Rashi.ARIES, 1).put(RAHU, Rashi.VIRGO, 2).chart(), RAHU));
     }
 
     private Dignity dignityOf(guravenamah.jyotish.model.Graha g, Rashi r, double deg) {

@@ -102,10 +102,13 @@ public final class Chart {
         return lagna.rashi().countTo(r);
     }
 
-    /** Houses (1..12) owned by a graha; empty for Rahu and Ketu. */
+    /**
+     * Houses (1..12) owned by a graha, as primary lord or co-lord: the Moon owns the house of Taurus, Rahu that of
+     * Aquarius and Ketu that of Scorpio (confirmed/lordship.md).
+     */
     public List<Integer> housesOwnedBy(Graha g) {
         List<Integer> out = new ArrayList<>(2);
-        for (Bhava b : bhavas) if (b.lord() == g) out.add(b.number());
+        for (Bhava b : bhavas) if (b.rashi().lords().contains(g)) out.add(b.number());
         return out;
     }
 }
