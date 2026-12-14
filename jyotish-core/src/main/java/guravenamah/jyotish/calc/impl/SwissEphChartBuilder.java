@@ -29,7 +29,7 @@ public final class SwissEphChartBuilder implements ChartBuilder {
                 b.latitude(), b.longitude(), Ayanamsa.LAHIRI, conventions.trueNode(), 'W'));
         Map<Graha, GrahaPosition> pos = new EnumMap<>(Graha.class);
         for (guravenamah.ephemeris.Chart.Body body : raw.planets()) {
-            Graha g = Graha.valueOf(body.name().toUpperCase());
+            Graha g = body.graha();
             pos.put(g, new GrahaPosition(g, new Longitude(body.longitude()), body.speed(), body.latitude()));
         }
         return new Chart(b, raw.ayanamsa(), new Longitude(raw.lagna().longitude()), pos, raw.julianDayUt(),

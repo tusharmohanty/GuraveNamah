@@ -290,8 +290,7 @@ public final class DashaTransitActivation {
     }
 
     static String name(Graha g) {
-        String s = g.name();
-        return s.charAt(0) + s.substring(1).toLowerCase();
+        return g.western();
     }
 
     static String ordinal(int n) {

@@ -1,5 +1,11 @@
 package guravenamah.ephemeris;
 
+import guravenamah.jyotish.model.Graha;
+import guravenamah.jyotish.model.Longitude;
+import guravenamah.jyotish.model.Nakshatra;
+import guravenamah.jyotish.model.Pada;
+import guravenamah.jyotish.model.Rashi;
+
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -211,12 +217,12 @@ class BookChartsTest {
                 "Saturn", "Aquarius");
         REPORT.add("| | **Navamsa** | | | |");
         d9.forEach((name, sign) -> {
-            String got = Zodiac.SIGNS[Zodiac.navamsaSignIndex(c.planet(name).longitude())];
+            String got = planet(c, name).position().nakshatraPada().navamsa().western();
             REPORT.add("| | " + name + " D9 | " + sign + " | " + got + " | " + (got.equals(sign) ? "ok" : "MISMATCH") + " |");
             assertEquals(sign, got, name + " navamsa");
         });
-        String lagnaD9 = Zodiac.SIGNS[Zodiac.navamsaSignIndex(c.lagna().longitude())];
-        REPORT.add("| | Lagna D9 | Sagittarius | " + lagnaD9 + " (lagna " + Zodiac.dms(c.lagna().degreeInSign())
+        String lagnaD9 = c.lagna().position().nakshatraPada().navamsa().western();
+        REPORT.add("| | Lagna D9 | Sagittarius | " + lagnaD9 + " (lagna " + Zodiac.dms(c.lagna().position().degreeInSign())
                 + "; Sagittarius needs 16°40'+) | " + (lagnaD9.equals("Sagittarius") ? "ok" : "MISMATCH") + " |");
     }
 
@@ -228,10 +234,9 @@ class BookChartsTest {
         Map<String, String> e = new LinkedHashMap<>();
         e.put("Moon", "Sagittarius 13-0");
         check("Vol 2 ch. 46, Vimshottari example, 23 Nov 1930 14:15 IST", c, e);
-        assertEquals("Mula", c.planet("Moon").nakshatra());
-        assertEquals(4, c.planet("Moon").pada());
-        REPORT.add("| | Moon nakshatra | Mula pada 4 | " + c.planet("Moon").nakshatra() + " pada "
-                + c.planet("Moon").pada() + " | ok |");
+        Pada moon = c.planet(Graha.MOON).position().nakshatraPada();
+        assertEquals(new Pada(Nakshatra.MULA, 4), moon);
+        REPORT.add("| | Moon nakshatra | Mula pada 4 | " + moon.nakshatra().displayName() + " pada " + moon.number() + " | ok |");
     }
 
     // ---- helpers -----------------------------------------------------------------------------------
@@ -239,6 +244,14 @@ class BookChartsTest {
     private static Chart chart(String date, String time, String tz, int latD, int latM, int lonD, int lonM) {
         return CALC.compute(ChartRequest.of(LocalDate.parse(date), LocalTime.parse(time), tz,
                 latD + latM / 60.0, lonD + lonM / 60.0));
+    }
+
+    private static Chart.Body planet(Chart c, String name) {
+        return c.planet(Graha.find(name).orElseThrow());
+    }
+
+    private static String nakshatraAndPada(Longitude at) {
+        return at.nakshatra().displayName() + " " + at.pada();
     }
 
     /** Expected values look like "Aries 27-35-46", "Taurus 15-0 R" or just "Leo". */
@@ -254,23 +267,24 @@ class BookChartsTest {
         for (Map.Entry<String, String> en : expected.entrySet()) {
             String name = en.getKey();
             String[] parts = en.getValue().split(" ");
-            Chart.Body b = name.equals("Lagna") ? c.lagna() : c.planet(name);
-            String computed = b.sign() + " " + Zodiac.dms(b.degreeInSign()) + (b.retrograde() ? " R" : "")
-                    + ", " + b.nakshatra() + " " + b.pada();
+            Chart.Body b = name.equals("Lagna") ? c.lagna() : planet(c, name);
+            String sign = b.position().rashi().western();
+            String computed = sign + " " + Zodiac.dms(b.position().degreeInSign()) + (b.retrograde() ? " R" : "")
+                    + ", " + nakshatraAndPada(b.position());
             String diffText;
-            if (!b.sign().equals(parts[0])) {
-                failures.add(name + " sign " + b.sign() + " != " + parts[0]);
+            if (!sign.equals(parts[0])) {
+                failures.add(name + " sign " + sign + " != " + parts[0]);
                 diffText = "SIGN MISMATCH";
             } else if (parts.length > 1 && parts[1].contains("-")) {
                 String[] dms = parts[1].split("-");
                 double deg = Integer.parseInt(dms[0]) + Integer.parseInt(dms[1]) / 60.0
                         + (dms.length > 2 ? Integer.parseInt(dms[2]) / 3600.0 : 0);
-                double bookLon = 30 * signIndex(parts[0]) + deg;
+                double bookLon = Longitude.of(Rashi.valueOf(parts[0].toUpperCase()), deg).degrees();
                 double d = arcmin(b.longitude(), bookLon);
                 double tol = name.equals("Lagna") ? LAGNA_TOL_MIN : name.equals("Moon") ? MOON_TOL_MIN : PLANET_TOL_MIN;
                 if (Math.abs(d) > tol) failures.add(name + String.format(" off by %.1f'", d));
-                String bookNak = Zodiac.NAKSHATRAS[Zodiac.nakshatraIndex(bookLon)] + " " + Zodiac.pada(bookLon);
-                String ourNak = b.nakshatra() + " " + b.pada();
+                String bookNak = nakshatraAndPada(new Longitude(bookLon));
+                String ourNak = nakshatraAndPada(b.position());
                 diffText = String.format("%+.1f'", d) + (bookNak.equals(ourNak) ? "" : " (book's degree gives " + bookNak + ")");
             } else {
                 diffText = "sign ok";
@@ -285,11 +299,6 @@ class BookChartsTest {
         double book = d + m / 60.0 + s / 3600.0;
         REPORT.add(String.format("| | Ayanamsa | %d-%d-%d | %s | %+.1f\" |", d, m, s, Zodiac.dms(c.ayanamsa()),
                 (c.ayanamsa() - book) * 3600));
-    }
-
-    private static int signIndex(String sign) {
-        for (int i = 0; i < 12; i++) if (Zodiac.SIGNS[i].equals(sign)) return i;
-        throw new IllegalArgumentException(sign);
     }
 
     /** Signed difference a - b in arc-minutes, wrapped to -180..180 degrees. */

@@ -1,13 +1,17 @@
 # Java architecture
 
-Two Maven modules. The root `pom.xml` builds both (run `ephemeris-service/native/build.sh` first).
+The root `pom.xml` builds every module (run `ephemeris-service/native/build.sh` first).
 
 | Module | Role |
 |---|---|
+| `jyotish-reference` | The one reference for `Graha`, `Rashi`, `Nakshatra` and `Pada`: names, lords, nadis, pada aims. Depends on nothing |
 | `ephemeris-service` | Engine: the Swiss Ephemeris through JNI, raw sidereal positions, and the `/chart` REST endpoint |
 | `jyotish-core` | Parashari domain: beans, BPHS rule tables, calculator interfaces and their implementations |
 
-`jyotish-core` depends on `ephemeris-service` in one place only, `SwissEphChartBuilder`. Everything else works
+Planets, signs and nakshatras are always these constants. Written names are only for input (`Graha.find`,
+`Nakshatra.find`) and display. The module uses the package `guravenamah.jyotish.model`, shared with `jyotish-core`.
+
+`jyotish-core` uses the engine only in `SwissEphChartBuilder` and `SwissEphSkyCalculator`. Everything else works
 on `Chart` objects, so rules can be tested on hand-made charts without the native library.
 
 ## Packages
@@ -17,8 +21,8 @@ flowchart TB
   subgraph core["jyotish-core: guravenamah.jyotish"]
     P["Parashari<br/><i>wires calculators for a set of Conventions</i>"]
     subgraph model["model: beans (immutable)"]
-      M1["Graha, Rashi, Nakshatra, Varga<br/><i>enums</i>"]
-      M2["Longitude, BirthData, GrahaPosition,<br/>Bhava, Chart, VargaChart"]
+      M1["Varga<br/><i>enum</i>"]
+      M2["BirthData, GrahaPosition,<br/>Bhava, Chart, VargaChart"]
       M3["Aspect, Dignity, Relationship, Lordship,<br/>NeechaBhanga, Afflictions"]
       M4["Conventions<br/><i>open BPHS choices, fixed per project</i>"]
     end
@@ -33,6 +37,10 @@ flowchart TB
       I2["ParashariAspectCalculator · ParashariRelationshipCalculator<br/>ParashariDignityCalculator · ParashariLordshipCalculator<br/>ParashariVargaCalculator · ParashariNaturalNatureCalculator<br/>ParashariNeechaBhangaCalculator · ParashariAfflictionCalculator"]
     end
   end
+  subgraph ref["jyotish-reference: guravenamah.jyotish.model"]
+    F1["Graha, Rashi, Nakshatra, Nadi, Purushartha<br/><i>enums</i>"]
+    F2["Longitude, Pada"]
+  end
   subgraph eph["ephemeris-service: guravenamah.ephemeris"]
     E1["ChartCalculator · SwissEph (JNI) · ChartServer (REST)"]
   end
@@ -44,6 +52,8 @@ flowchart TB
   calc --> model
   rules --> model
   I1 --> E1
+  model --> ref
+  eph --> ref
 ```
 
 Rules of thumb:
@@ -83,6 +93,18 @@ classDiagram
     degreeInSign() double
     nakshatra() Nakshatra
     pada() int
+    nakshatraPada() Pada
+  }
+  class Nakshatra {
+    Graha lord
+    Nadi nadi
+    padas() List~Pada~
+  }
+  class Pada {
+    Nakshatra nakshatra
+    int number
+    aim() Purushartha
+    navamsa() Rashi
   }
   class Bhava {
     int number
@@ -106,6 +128,8 @@ classDiagram
   Chart "1" --> "9" GrahaPosition
   Chart "1" --> "12" Bhava
   GrahaPosition --> Longitude
+  Longitude ..> Pada
+  Nakshatra "1" --> "4" Pada
   Chart --> Longitude : lagna
 
   class ChartBuilder { <<interface>> build(BirthData) Chart }

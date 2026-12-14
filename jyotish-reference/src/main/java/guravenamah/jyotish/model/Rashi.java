@@ -27,6 +27,11 @@ public enum Rashi {
         this.lord = lord;
     }
 
+    /** "Aries". */
+    public String western() {
+        return Names.display(this);
+    }
+
     public String sanskrit() {
         return sanskrit;
     }

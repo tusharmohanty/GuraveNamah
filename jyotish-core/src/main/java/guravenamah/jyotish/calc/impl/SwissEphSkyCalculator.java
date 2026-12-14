@@ -1,5 +1,6 @@
 package guravenamah.jyotish.calc.impl;
 
+import guravenamah.ephemeris.ChartCalculator;
 import guravenamah.ephemeris.SwissEph;
 import guravenamah.jyotish.calc.SkyCalculator;
 import guravenamah.jyotish.model.Chart;
@@ -38,7 +39,7 @@ public final class SwissEphSkyCalculator implements SkyCalculator {
         Map<Graha, Double> decl = new EnumMap<>(Graha.class);
         Map<Graha, Double> trop = new EnumMap<>(Graha.class);
         for (Graha g : Graha.SEVEN) {
-            int ipl = id(g);
+            int ipl = ChartCalculator.swissId(g);
             decl.put(g, SwissEph.calcUt(jd, ipl, SwissEph.FLG_SWIEPH | EQUATORIAL, 1)[1]);
             trop.put(g, SwissEph.calcUt(jd, ipl, SwissEph.FLG_SWIEPH, 1)[0]);
         }
@@ -60,13 +61,5 @@ public final class SwissEphSkyCalculator implements SkyCalculator {
     private static double norm(double d) {
         d %= 360;
         return d < 0 ? d + 360 : d;
-    }
-
-    private static int id(Graha g) {
-        return switch (g) {
-            case SUN -> SwissEph.SUN; case MOON -> SwissEph.MOON; case MARS -> SwissEph.MARS;
-            case MERCURY -> SwissEph.MERCURY; case JUPITER -> SwissEph.JUPITER; case VENUS -> SwissEph.VENUS;
-            case SATURN -> SwissEph.SATURN; default -> throw new IllegalArgumentException(g.name());
-        };
     }
 }

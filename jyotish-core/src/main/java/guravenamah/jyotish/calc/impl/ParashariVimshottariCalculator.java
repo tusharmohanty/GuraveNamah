@@ -16,9 +16,8 @@ import java.util.List;
  * Sub-periods divide each period in the same order, starting from its own lord, in proportion to the years.
  */
 public final class ParashariVimshottariCalculator implements VimshottariCalculator {
-    /** Order and years (ch. 46 v. 15), starting from Ketu as the nakshatra lords do. */
-    public static final Graha[] ORDER = {Graha.KETU, Graha.VENUS, Graha.SUN, Graha.MOON, Graha.MARS, Graha.RAHU,
-            Graha.JUPITER, Graha.SATURN, Graha.MERCURY};
+    /** The order of the nakshatra lords, from Ketu (ch. 46 v. 15). */
+    private static final List<Graha> ORDER = Nakshatra.lordsInOrder();
     public static final double TOTAL = 120;
 
     /** [VARIANT] Julian year. Others use 365.2425 (Gregorian), 365.2564 (sidereal) or 360 (savana). */
@@ -54,9 +53,9 @@ public final class ParashariVimshottariCalculator implements VimshottariCalculat
         double start = jd - lordYears * elapsed * yearDays;
 
         List<Dasa> mds = new ArrayList<>();
-        int i = indexOf(lord);
+        int i = ORDER.indexOf(lord);
         for (int k = 0; k < 9; k++) {
-            Graha g = ORDER[(i + k) % 9];
+            Graha g = ORDER.get((i + k) % 9);
             Dasa d = period(List.of(g), start, years(g), depth);
             mds.add(d);
             start = d.endJd();
@@ -68,10 +67,10 @@ public final class ParashariVimshottariCalculator implements VimshottariCalculat
         double end = start + years * yearDays;
         List<Dasa> sub = new ArrayList<>();
         if (lords.size() < depth) {
-            int i = indexOf(lords.get(lords.size() - 1));
+            int i = ORDER.indexOf(lords.get(lords.size() - 1));
             double s = start;
             for (int k = 0; k < 9; k++) {
-                Graha g = ORDER[(i + k) % 9];
+                Graha g = ORDER.get((i + k) % 9);
                 List<Graha> chain = new ArrayList<>(lords);
                 chain.add(g);
                 Dasa d = period(List.copyOf(chain), s, years * years(g) / TOTAL, depth);
@@ -80,10 +79,5 @@ public final class ParashariVimshottariCalculator implements VimshottariCalculat
             }
         }
         return new Dasa(lords, start, end, years, List.copyOf(sub));
-    }
-
-    private static int indexOf(Graha g) {
-        for (int i = 0; i < 9; i++) if (ORDER[i] == g) return i;
-        throw new IllegalArgumentException(g.name());
     }
 }

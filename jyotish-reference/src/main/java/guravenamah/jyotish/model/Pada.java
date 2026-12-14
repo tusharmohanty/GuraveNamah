@@ -1,0 +1,44 @@
+package guravenamah.jyotish.model;
+
+/** A quarter of a nakshatra, 3°20'. The 108 padas are also the 108 navamsas. {@code number} is 1 to 4. */
+public record Pada(Nakshatra nakshatra, int number) {
+    /** 3°20'. */
+    public static final double SPAN = 360.0 / 108.0;
+
+    /** In padas, about 0.00001": a position on a boundary can divide out just short of it and land in the pada before. */
+    private static final double ON_BOUNDARY = 1e-9;
+
+    public Pada {
+        if (nakshatra == null) throw new IllegalArgumentException("nakshatra is required");
+        if (number < 1 || number > 4) throw new IllegalArgumentException("pada must be 1 to 4: " + number);
+    }
+
+    /** The pada holding a longitude. The only place that divides the zodiac into nakshatras and padas. */
+    static Pada at(double degrees) {
+        return ofIndex((int) Math.floor(degrees / SPAN + ON_BOUNDARY) % 108);
+    }
+
+    private static Pada ofIndex(int index) {
+        return new Pada(Nakshatra.values()[index / 4], index % 4 + 1);
+    }
+
+    /** 0 for Ashwini 1 to 107 for Revati 4. */
+    private int index() {
+        return nakshatra.ordinal() * 4 + number - 1;
+    }
+
+    /** Dharma, artha, kama, moksha for padas 1 to 4 of every nakshatra (confirmed/nakshatras.md). */
+    public Purushartha aim() {
+        return Purushartha.values()[number - 1];
+    }
+
+    /** Degrees from 0° Aries. */
+    public double start() {
+        return index() * SPAN;
+    }
+
+    /** The navamsa (D9) sign: the padas run through the signs from Aries, nine times over. */
+    public Rashi navamsa() {
+        return Rashi.values()[index() % 12];
+    }
+}
