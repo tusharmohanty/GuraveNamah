@@ -19,8 +19,6 @@ public enum Rashi {
 
     public enum Modality { MOVABLE, FIXED, DUAL }
 
-    public enum Element { FIRE, EARTH, AIR, WATER }
-
     private final String sanskrit;
     private final Graha lord;
     private final List<Graha> lords;
@@ -65,8 +63,14 @@ public enum Rashi {
         return Modality.values()[ordinal() % 3];
     }
 
-    public Element element() {
-        return Element.values()[ordinal() % 4];
+    /** Fire for Aries, then earth, air and water in turn. */
+    public Tattva element() {
+        return switch (ordinal() % 4) {
+            case 0 -> Tattva.AGNI;
+            case 1 -> Tattva.PRITHVI;
+            case 2 -> Tattva.VAYU;
+            default -> Tattva.JALA;
+        };
     }
 
     public boolean isOdd() {

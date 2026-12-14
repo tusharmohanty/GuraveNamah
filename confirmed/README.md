@@ -28,6 +28,6 @@ Source tags:
 | [node-dignities.md](node-dignities.md) | Rahu exalted in Gemini, moolatrikona Virgo; Ketu exalted in Scorpio, moolatrikona Pisces | `Conventions.PROJECT`, `DignityRules`, `ParashariDignityCalculator` | `ConfirmedRulesTest` |
 | [dignity-and-strength.md](dignity-and-strength.md) | Exaltation, moolatrikona and own sign are strength only (BPHS points 60, 45, 30); benefic or not is a separate rule | `DashaTransitActivation.strength`, `AntardashaRules.onDignityAlone` | `ConfirmedRulesTest`, `ActivationTest`, `AntardashaRulesTest` |
 | [aspects.md](aspects.md) | Rahu and Ketu aspect the 5th, 7th and 9th | `Conventions.PROJECT`, `AspectRules` | `ConfirmedRulesTest` |
-| [nakshatras.md](nakshatras.md) | The 27 nakshatras in order, with their lords, nadis and pada aims | `Nakshatra`, `Pada` (module `jyotish-reference`) | `ConfirmedNakshatrasTest`, `NakshatraTest` |
+| [nakshatras.md](nakshatras.md) | The 27 nakshatras in order, with their lords, nadis, tattvas and pada aims | `Nakshatra`, `Pada` (module `jyotish-reference`) | `ConfirmedNakshatrasTest`, `NakshatraTest` |
 | [nadi-dosha.md](nadi-dosha.md) | A couple with both janma nakshatras in one nadi: who dominates and the effect on them (children not yet) | `matching`: `NadiMatch`, `NadiEffect`, `NadiDoshaRules` | `ConfirmedNadiDoshaTest`, `NadiMatchTest` |
 | [education.md](education.md) | Study, a degree included, from the 5th house; the 9th is not study | `AntardashaRules.Theme.LEARNING` | `AntardashaRulesTest` |

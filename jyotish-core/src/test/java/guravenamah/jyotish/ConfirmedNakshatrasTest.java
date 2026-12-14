@@ -7,6 +7,7 @@ import guravenamah.jyotish.model.Nadi;
 import guravenamah.jyotish.model.Nakshatra;
 import guravenamah.jyotish.model.Pada;
 import guravenamah.jyotish.model.Purushartha;
+import guravenamah.jyotish.model.Tattva;
 import guravenamah.jyotish.model.Varga;
 import org.junit.jupiter.api.Test;
 
@@ -21,13 +22,14 @@ class ConfirmedNakshatrasTest {
 
     @Test
     void nakshatras() throws IOException {
-        var rows = table("nakshatras.md", "No.", "Nakshatra", "Lord", "Nadi");
+        var rows = table("nakshatras.md", "No.", "Nakshatra", "Lord", "Nadi", "Tattva");
         assertEquals(27, rows.size());
         for (var r : rows) {
             Nakshatra n = named(Nakshatra.class, r.get(1));
             assertEquals(Integer.parseInt(r.get(0)), n.number(), n.name());
             assertEquals(named(Graha.class, r.get(2)), n.lord(), n + " lord");
             assertEquals(named(Nadi.class, r.get(3)), n.nadi(), n + " nadi");
+            assertEquals(named(Tattva.class, r.get(4)), n.tattva(), n + " tattva");
         }
         var padas = table("nakshatras.md", "Pada", "Aim");
         assertEquals(4, padas.size());

@@ -4,8 +4,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 import static guravenamah.jyotish.model.Nakshatra.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,6 +27,27 @@ class NakshatraTest {
             assertEquals(nine.get((n.number() - 1) % 9), n.lord(), n.name());
             assertEquals(six.get((n.number() - 1) % 6), n.nadi(), n.name());
         }
+    }
+
+    /** Five runs, of 5 and 6 nakshatras in turn. */
+    @Test
+    void tattvasRuleFiveRuns() {
+        int[] first = {1, 6, 12, 17, 23, 28};
+        for (Tattva t : Tattva.values()) {
+            int from = first[t.ordinal()], to = first[t.ordinal() + 1];
+            assertEquals(IntStream.range(from, to).boxed().toList(), in(t).stream().map(Nakshatra::number).toList(), t.name());
+        }
+        assertEquals(Tattva.PRITHVI, MRIGASHIRA.tattva());
+        assertEquals(Tattva.AKASHA, REVATI.tattva());
+    }
+
+    /** The signs go fire, earth, air, water; a nakshatra's own tattva is another matter. */
+    @Test
+    void signsHaveFourOfTheTattvas() {
+        assertEquals(List.of(Tattva.AGNI, Tattva.PRITHVI, Tattva.VAYU, Tattva.JALA, Tattva.AGNI),
+                Arrays.stream(Rashi.values()).limit(5).map(Rashi::element).toList());
+        assertEquals(Tattva.JALA, Rashi.PISCES.element());
+        assertEquals(Tattva.PRITHVI, ASHWINI.tattva());
     }
 
     @Test
@@ -52,9 +76,11 @@ class NakshatraTest {
     /** Dharma signs are fire, artha earth, kama air and moksha water. */
     @Test
     void aimAgreesWithTheNavamsaSign() {
+        Map<Tattva, Purushartha> aims = Map.of(Tattva.AGNI, Purushartha.DHARMA, Tattva.PRITHVI, Purushartha.ARTHA,
+                Tattva.VAYU, Purushartha.KAMA, Tattva.JALA, Purushartha.MOKSHA);
         for (Nakshatra n : values()) {
             assertEquals(4, n.padas().size());
-            for (Pada p : n.padas()) assertEquals(p.navamsa().element().ordinal(), p.aim().ordinal(), p.toString());
+            for (Pada p : n.padas()) assertEquals(aims.get(p.navamsa().element()), p.aim(), p.toString());
         }
         assertEquals(Purushartha.DHARMA, new Pada(ASHWINI, 1).aim());
         assertEquals(Purushartha.MOKSHA, new Pada(REVATI, 4).aim());
