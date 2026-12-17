@@ -4,7 +4,7 @@ The root `pom.xml` builds every module (run `ephemeris-service/native/build.sh` 
 
 | Module | Role |
 |---|---|
-| `jyotish-reference` | The one reference for `Graha`, `Rashi`, `Nakshatra` and `Pada`: names, lords, nadis, tattvas, pada aims, the navatara count, and the 28 stars with Abhijit for the special nakshatras. Depends on nothing |
+| `jyotish-reference` | The one reference for `Graha`, `Rashi`, `Nakshatra` and `Pada`: names, lords, nadis, tattvas, pada aims, vargottama padas, the gandanta zones, the navatara count, and the 28 stars with Abhijit for the special nakshatras. Depends on nothing |
 | `ephemeris-service` | Engine: the Swiss Ephemeris through JNI, raw sidereal positions, and the `/chart` REST endpoint |
 | `jyotish-core` | Parashari domain: beans, BPHS rule tables, calculator interfaces and their implementations |
 | `jyotish-web` | Presentation only: the heat viewer page and its REST endpoints |
@@ -45,7 +45,7 @@ flowchart TB
     end
   end
   subgraph ref["jyotish-reference: guravenamah.jyotish.model"]
-    F1["Graha, Rashi, Nakshatra, Nadi, Tattva, Tara, Purushartha<br/><i>enums</i>"]
+    F1["Graha, Rashi, Nakshatra, Nadi, Tattva, Tara, Purushartha, Gandanta<br/><i>enums</i>"]
     F2["Longitude, Pada"]
   end
   subgraph eph["ephemeris-service: guravenamah.ephemeris"]
@@ -101,6 +101,7 @@ classDiagram
     nakshatra() Nakshatra
     pada() int
     nakshatraPada() Pada
+    gandanta() Optional~Gandanta~
   }
   class Nakshatra {
     Graha lord
@@ -112,6 +113,7 @@ classDiagram
     int number
     aim() Purushartha
     navamsa() Rashi
+    vargottama() boolean
   }
   class Bhava {
     int number
@@ -173,6 +175,7 @@ classDiagram
 | Transits (gochara): each graha's house from the natal lagna and Moon, its own BAV bindus and the SAV of the sign, natal grahas it is over (same sign, within 3°); sign ingresses and retrograde/direct stations between two instants, timed to a minute | `ParashariTransitCalculator` | Same ephemeris and conventions as the natal chart; the 3° orb is [Invented] |
 | A couple compared by nadi: balanced, or who dominates and the effect on them when both janma nakshatras share a nadi | `matching.NadiMatch` | Rath, *Brihat Nakshatra*; confirmed/nadi-dosha.md |
 | The special nakshatras, counted from the lagna's and the Moon's, with their lords, occupants and significators | `special.SpecialReading` | Rath, *Brihat Nakshatra*; confirmed/special-nakshatras.md |
+| The lagna's and each graha's pada, whether it is vargottama, and the gandanta it is in | `pada.PadaReading` | Patel, *Navamsa in Astrology*; BPHS ch. 92 (Santhanam), with Rath's ghatika; confirmed/nakshatras.md, confirmed/gandanta.md |
 | Planet Strength Model, five layers: Nn, Ps, K; c, Sc, E; kt, φ, I; f, h, O, R per planet, and L, Q, V, T, C, Hs and house strength per house. Q averages occupants and full aspects only; a yogakaraka always counts as a benefic there and in kartari. Vargottama adds 0.1 to Ps; Mahapurusha yogas are recorded on the planet, not scored again | `scoring.FiveLayerScorer` | Model doc v2; every weight and reference is [Invented] until calibrated |
 
 ### Shadbala choices

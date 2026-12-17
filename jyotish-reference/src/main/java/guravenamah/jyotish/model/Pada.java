@@ -46,4 +46,12 @@ public record Pada(Nakshatra nakshatra, int number) {
     public Rashi navamsa() {
         return Rashi.values()[index() % 12];
     }
+
+    /**
+     * Vargottama: the navamsa sign is the sign the pada lies in. Twelve padas: the first of a movable sign, the fifth of
+     * a fixed sign, the ninth of a dual sign (confirmed/nakshatras.md).
+     */
+    public boolean vargottama() {
+        return navamsa() == rashi();
+    }
 }

@@ -61,6 +61,7 @@ class HeatServerTest {
         assertTrue(served.contains("\"WASTE\":\"heavy waste\""), "effects");
         assertTrue(served.contains("\"KSHEMA\":\"Kshema\""), "taras");
         assertTrue(served.contains("\"EXPLOITING\":\"exploiting\""), "manners");
+        assertTrue(served.contains("\"JYESHTHA_MULA\":\"Jyeshtha–Mula\""), "gandantas");
     }
 
     @Test
@@ -87,6 +88,25 @@ class HeatServerTest {
         assertTrue(m.find(), r.body());
         assertEquals(saturn.e(), Double.parseDouble(m.group(1)), 1e-3);
         assertEquals(saturn.r(), Double.parseDouble(m.group(2)), 1e-3);
+        // The lagna and every planet say whether their pada is vargottama and which gandanta they are in, as the core finds.
+        var padas = guravenamah.jyotish.pada.PadaReading.of(chart);
+        var l = padas.lagna();
+        assertTrue(r.body().contains("\"lagna\":{\"sign\":8,\"deg\":" ), r.body());
+        assertTrue(r.body().contains("\"nakshatra\":\"" + l.pada().nakshatra().name() + "\",\"pada\":" + l.pada().number()
+                + ",\"vargottama\":" + l.vargottama() + ",\"gandanta\":" + gandanta(l.gandanta()) + "}"), r.body());
+        padas.grahas().forEach((g, pt) -> {
+            var pm = java.util.regex.Pattern.compile("\"g\":\"" + g.name() + "\"[^}]*\"vargottama\":(true|false),\"gandanta\":(null|\"[A-Z_]+\")")
+                    .matcher(r.body());
+            assertTrue(pm.find(), g + " " + r.body());
+            assertEquals(String.valueOf(pt.vargottama()), pm.group(1), g + " vargottama");
+            assertEquals(gandanta(pt.gandanta()), pm.group(2), g + " gandanta");
+        });
+        assertTrue(r.body().contains("\"sources\":{\"vargottama\":{\"author\":\"C.S. Patel\""), r.body());
+        assertTrue(r.body().contains("\"rule\":\"confirmed/gandanta.md\""), r.body());
+    }
+
+    private static String gandanta(guravenamah.jyotish.model.Gandanta g) {
+        return g == null ? "null" : "\"" + g.name() + "\"";
     }
 
     @Test

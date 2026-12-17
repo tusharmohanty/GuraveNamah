@@ -196,6 +196,7 @@ table.special{table-layout:fixed;min-width:0}
         <div class="btns"><button class="primary" type="submit">Load chart</button><button type="button" id="save" class="store" hidden>Save</button><button type="button" id="del" class="store" hidden>Delete</button></div>
       </form>
       <p class="note">Latitude and longitude: degrees and minutes (28°37′N, 28 37 N, 28N37) or decimal degrees (28.6167). A plain 28.37 is decimal, which is 28°22.2′.</p>
+      <p class="note" id="marks"></p>
       <p class="note" id="place"></p>
       <p class="note" id="pmsg" aria-live="polite"></p>
       <p class="note" id="status">Loading...</p>
@@ -212,13 +213,16 @@ table.special{table-layout:fixed;min-width:0}
   <details style="margin-top:20px">
     <summary>REST endpoints and their responses</summary>
 <pre>GET /api/natal?date=1985-07-05&amp;time=10:30&amp;tz=Asia/Kolkata&amp;lat=28.61&amp;lon=77.21
-{ "birthUtc":"1985-07-05T05:00:00Z", "lagna": {"sign": 7, "deg": 12.0}, "janma": {"nakshatra":"...","nadi":"..."},   (the Moon's nakshatra)
+{ "birthUtc":"1985-07-05T05:00:00Z", "janma": {"nakshatra":"...","nadi":"..."},   (the Moon's nakshatra)
+  "lagna": {"sign":7,"deg":12.0,"nakshatra":"SWATI","pada":2,"vargottama":false,"gandanta":null},
   "houses": [ {"house":1,"sign":7,"lords":["VENUS"]}, {"house":2,"sign":8,"lords":["MARS","KETU"]}, ... ],   (primary lord first)
-  "planets": [ {"g":"SATURN","lon":148.0,"sign":5,"house":11,"retro":false,"nakshatra":"Purva Phalguni","pada":2,
+  "planets": [ {"g":"SATURN","lon":148.0,"sign":5,"house":11,"retro":false,"nakshatra":"PURVA_PHALGUNI","pada":2,
+                "vargottama":false,"gandanta":null,   (or "REVATI_ASHWINI", "ASHLESHA_MAGHA", "JYESHTHA_MULA")
                 "natural":"MALEFIC","functional":1.0,"yogakaraka":true,"dignity":"NEUTRAL","owns":[4,5],
                 "e":1.006,"r":0.604}, ... ],
   (e: effective strength, K x C x (1 + 0.25 SC); r: net result, E x clip(O + 0.25 I); Planet Strength Model)
-  "bav": {"SUN":[12 numbers], ...}, "sav": [12 numbers] }
+  "bav": {"SUN":[12 numbers], ...}, "sav": [12 numbers],
+  "sources": {"vargottama":{"author":"C.S. Patel", ...}, "gandanta":{"author":"Maharshi Parashara", ...}} }
 
 GET /api/dasha?...birth...&amp;depth=2   (1 = MD, 2 = with AD, 3 = with PD)
 { "birthLord":"RAHU", "periods":[ {"lords":["RAHU"],"start":"1971-03-02T..Z","end":"...","sub":[ ... ]} ] }
@@ -265,7 +269,7 @@ DELETE /api/families?name=...                       delete the family, not its m
 const REF=(()=>{const t=document.getElementById('reference').textContent;
   if(t.startsWith('{{')){document.getElementById('status').textContent='This is the source file of the page. Open it from the heat server (jyotish-web), or save a copy from there.';throw new Error('page not served by jyotish-web')}
   return JSON.parse(t)})();
-const NAME=REF.planets, SIGN=REF.signs, NAK=REF.nakshatras, NADI=REF.nadis, DOM=REF.dominance, EFFECT=REF.effects, TARA=REF.taras, MEANS=REF.taraMeanings, MANNER=REF.manners, CHILD=REF.childEffects, SPECIAL=REF.specials, SHOWS=REF.specialMeanings, BASIS=REF.bases;
+const NAME=REF.planets, SIGN=REF.signs, NAK=REF.nakshatras, NADI=REF.nadis, DOM=REF.dominance, EFFECT=REF.effects, TARA=REF.taras, MEANS=REF.taraMeanings, MANNER=REF.manners, CHILD=REF.childEffects, SPECIAL=REF.specials, SHOWS=REF.specialMeanings, BASIS=REF.bases, GAND=REF.gandantas;
 const AB=Object.fromEntries(Object.entries(NAME).map(([id,n])=>[id,n.slice(0,2)]));
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const $=id=>document.getElementById(id);
@@ -301,6 +305,9 @@ async function load(){
   const dms=(v,pos,neg)=>{const a=Math.abs(v);let d=Math.floor(a),m=Math.floor((a-d)*60),sc=Math.round(((a-d)*60-m)*60);if(sc===60){sc=0;m++}if(m===60){m=0;d++}return d+'°'+String(m).padStart(2,'0')+'′'+String(sc).padStart(2,'0')+'″ '+(v<0?neg:pos)};
   $('place').textContent=n.place?'Place used: '+dms(n.place.lat,'N','S')+', '+dms(n.place.lon,'E','W')+' ('+n.place.lat.toFixed(4)+', '+n.place.lon.toFixed(4)+').':'';
   $('status').textContent='Live data from the heat service: Swiss Ephemeris positions, Lahiri, mean node, whole-sign houses.';
+  const marked=(f,say)=>[...(f(n.lagna)?['the lagna'+say(n.lagna)]:[]),...n.planets.filter(f).map(p=>NAME[p.g]+say(p))];
+  const vg=marked(p=>p.vargottama,()=>''), gd=marked(p=>p.gandanta,p=>' ('+GAND[p.gandanta]+')');
+  $('marks').innerHTML=esc('Vargottama: '+(vg.join(', ')||'none')+'. Gandanta: '+(gd.join(', ')||'none')+'.')+' '+cite(n.sources.vargottama)+' '+cite(n.sources.gandanta);
   const who=$('nm').value.trim();
   $('who').textContent=(who?who+', ':'')+SIGN[natal.lagna.sign-1]+' lagna. Red is stressful, blue is supportive, depth of colour is how strongly the house is lit.';
   const y0=new Date(birthMs).getFullYear();

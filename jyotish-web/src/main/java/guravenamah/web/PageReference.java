@@ -5,6 +5,7 @@ import guravenamah.jyotish.matching.ChildEffect;
 import guravenamah.jyotish.matching.Dominance;
 import guravenamah.jyotish.matching.Manner;
 import guravenamah.jyotish.matching.NadiEffect;
+import guravenamah.jyotish.model.Gandanta;
 import guravenamah.jyotish.model.Graha;
 import guravenamah.jyotish.model.Nadi;
 import guravenamah.jyotish.model.Rashi;
@@ -47,6 +48,7 @@ final class PageReference {
                 "specials", texts(SpecialNakshatra.values(), SpecialNakshatra::displayName),
                 "specialMeanings", texts(SpecialNakshatra.values(), SpecialNakshatra::meaning),
                 "bases", texts(Basis.values(), Basis::text),
+                "gandantas", texts(Gandanta.values(), Gandanta::displayName),
                 "manners", texts(Manner.values(), Manner::text),
                 "childEffects", texts(ChildEffect.values(), ChildEffect::text));
     }

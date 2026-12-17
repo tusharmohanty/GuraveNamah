@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -48,6 +49,20 @@ class NakshatraTest {
                 Arrays.stream(Rashi.values()).limit(5).map(Rashi::element).toList());
         assertEquals(Tattva.JALA, Rashi.PISCES.element());
         assertEquals(Tattva.PRITHVI, ASHWINI.tattva());
+    }
+
+    /** The first navamsa of a movable sign, the fifth of a fixed sign, the ninth of a dual sign. */
+    @Test
+    void twelveVargottamaPadasOneInEachSign() {
+        List<Pada> vargottama = new ArrayList<>();
+        for (Nakshatra n : values()) for (Pada p : n.padas()) if (p.vargottama()) vargottama.add(p);
+        assertEquals(12, vargottama.size());
+        for (Pada p : vargottama) {
+            int ninth = (int) Math.round((p.start() - p.rashi().ordinal() * 30.0) / Pada.SPAN) + 1;
+            assertEquals(switch (p.rashi().modality()) { case MOVABLE -> 1; case FIXED -> 5; case DUAL -> 9; }, ninth, p.toString());
+        }
+        assertEquals(Arrays.asList(Rashi.values()), vargottama.stream().map(Pada::rashi).toList());
+        assertEquals(new Pada(ROHINI, 2), vargottama.get(1));
     }
 
     @Test

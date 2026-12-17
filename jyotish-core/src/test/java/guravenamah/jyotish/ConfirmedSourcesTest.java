@@ -3,6 +3,7 @@ package guravenamah.jyotish;
 import guravenamah.jyotish.matching.FamilyTaras;
 import guravenamah.jyotish.matching.NadiMatch;
 import guravenamah.jyotish.model.Citation;
+import guravenamah.jyotish.pada.PadaReading;
 import guravenamah.jyotish.special.SpecialReading;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +20,7 @@ class ConfirmedSourcesTest {
 
     @Test
     void citationsAgreeWithTheConfirmedFiles() throws IOException {
-        for (Citation c : List.of(NadiMatch.SOURCE, FamilyTaras.SOURCE, SpecialReading.SOURCE)) {
+        for (Citation c : List.of(NadiMatch.SOURCE, FamilyTaras.SOURCE, SpecialReading.SOURCE, PadaReading.VARGOTTAMA, PadaReading.GANDANTA)) {
             String file = Files.readString(Path.of("..").resolve(c.rule()));
             int from = file.indexOf("\n## Sources\n");
             assertTrue(from >= 0, c.rule() + " has no Sources");
@@ -38,5 +39,9 @@ class ConfirmedSourcesTest {
         assertEquals("Sanjay Rath, Brihat Nakshatra (ed. Chistabo, 2014), \"Naga Nadi\", p. 15", NadiMatch.SOURCE.text());
         assertEquals("Sanjay Rath, Brihat Nakshatra (ed. Chistabo, 2014), \"Special Nakshatra\", pp. 49–51, 113, 232–240",
                 SpecialReading.SOURCE.text());
+        assertEquals("C.S. Patel, Navamsa in Astrology (Sagar Publications, 1997, reprinted 2001), \"Vargottama Navamsa\", pp. 22–23, "
+                + "after Jataka Parijata 1.34", PadaReading.VARGOTTAMA.text());
+        assertEquals("Maharshi Parashara, Brihat Parasara Hora Sastra (tr. R. Santhanam, Ranjan Publications), "
+                + "\"Remedies from Birth in Gandanta\", p. 1026", PadaReading.GANDANTA.text());
     }
 }

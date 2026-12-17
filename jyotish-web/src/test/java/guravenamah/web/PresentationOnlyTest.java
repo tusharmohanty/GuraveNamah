@@ -4,6 +4,7 @@ import guravenamah.jyotish.matching.ChildEffect;
 import guravenamah.jyotish.matching.Dominance;
 import guravenamah.jyotish.matching.Manner;
 import guravenamah.jyotish.matching.NadiEffect;
+import guravenamah.jyotish.model.Gandanta;
 import guravenamah.jyotish.model.Graha;
 import guravenamah.jyotish.model.Nadi;
 import guravenamah.jyotish.model.Rashi;
@@ -58,6 +59,7 @@ class PresentationOnlyTest {
         for (Tara t : Tara.values()) names(script, found, t.name(), t.displayName());
         for (Manner m : Manner.values()) names(script, found, m.name(), m.text());
         for (ChildEffect e : ChildEffect.values()) names(script, found, e.name(), e.text());
+        for (Gandanta g : Gandanta.values()) names(script, found, g.name(), g.displayName());
         assertEquals(List.of(), found);
     }
 

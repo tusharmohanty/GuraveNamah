@@ -1,5 +1,7 @@
 package guravenamah.jyotish.model;
 
+import java.util.Optional;
+
 /** A sidereal ecliptic longitude, normalised to 0 (inclusive) .. 360 (exclusive) degrees. */
 public record Longitude(double degrees) implements Comparable<Longitude> {
     public Longitude {
@@ -35,6 +37,11 @@ public record Longitude(double degrees) implements Comparable<Longitude> {
     /** The nakshatra and pada, with the pada's aim and navamsa sign. */
     public Pada nakshatraPada() {
         return Pada.at(degrees);
+    }
+
+    /** The gandanta this position falls in, if any (confirmed/gandanta.md). */
+    public Optional<Gandanta> gandanta() {
+        return Gandanta.at(degrees);
     }
 
     public Longitude plus(double deg) {

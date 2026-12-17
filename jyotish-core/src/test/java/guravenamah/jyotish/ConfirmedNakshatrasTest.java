@@ -7,11 +7,14 @@ import guravenamah.jyotish.model.Nadi;
 import guravenamah.jyotish.model.Nakshatra;
 import guravenamah.jyotish.model.Pada;
 import guravenamah.jyotish.model.Purushartha;
+import guravenamah.jyotish.model.Rashi;
 import guravenamah.jyotish.model.Tattva;
 import guravenamah.jyotish.model.Varga;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 import static guravenamah.jyotish.ConfirmedTables.named;
 import static guravenamah.jyotish.ConfirmedTables.table;
@@ -38,8 +41,23 @@ class ConfirmedNakshatrasTest {
                 Pada p = new Pada(n, Integer.parseInt(r.get(0)));
                 assertEquals(named(Purushartha.class, r.get(1)), p.aim(), p + " aim");
                 // A pada is a navamsa: the D9 calculator gives the same sign.
-                assertEquals(ParashariVargaCalculator.sign(new Longitude(p.start() + Pada.SPAN / 2), Varga.D9), p.navamsa(), p + " navamsa");
+                Longitude mid = new Longitude(p.start() + Pada.SPAN / 2);
+                assertEquals(ParashariVargaCalculator.sign(mid, Varga.D9), p.navamsa(), p + " navamsa");
+                // The strength model and the yogas test vargottama on the navamsa chart: the same answer.
+                assertEquals(ParashariVargaCalculator.sign(mid, Varga.D9) == mid.rashi(), p.vargottama(), p + " vargottama");
             }
         }
+        var vargottama = table("nakshatras.md", "Sign", "Nakshatra", "Pada", "Navamsa of the sign");
+        List<Pada> listed = new ArrayList<>();
+        for (var r : vargottama) {
+            Pada p = new Pada(named(Nakshatra.class, r.get(1)), Integer.parseInt(r.get(2)));
+            assertEquals(named(Rashi.class, r.get(0)), p.rashi(), p + " sign");
+            int ninth = (int) Math.round((p.start() - p.rashi().ordinal() * 30.0) / Pada.SPAN) + 1;
+            assertEquals(r.get(3), ninth + (ninth == 1 ? "st" : "th"), p + " navamsa of the sign");
+            listed.add(p);
+        }
+        List<Pada> all = new ArrayList<>();
+        for (Nakshatra n : Nakshatra.values()) for (Pada p : n.padas()) if (p.vargottama()) all.add(p);
+        assertEquals(all, listed);
     }
 }

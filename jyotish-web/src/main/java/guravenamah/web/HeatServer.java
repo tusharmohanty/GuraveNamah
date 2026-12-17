@@ -28,6 +28,7 @@ import guravenamah.jyotish.model.Graha;
 import guravenamah.jyotish.model.Nakshatra;
 import guravenamah.jyotish.model.Rashi;
 import guravenamah.jyotish.model.Transit;
+import guravenamah.jyotish.pada.PadaReading;
 import guravenamah.jyotish.special.SpecialReading;
 
 import java.io.IOException;
@@ -136,8 +137,12 @@ public final class HeatServer {
 
     Map<String, Object> natal(NatalReading nr) {
         Map<String, Object> out = new LinkedHashMap<>();
+        PadaReading padas = PadaReading.of(nr.chart());
         out.put("birthUtc", nr.birth().toString());
-        out.put("lagna", ordered("sign", nr.chart().lagnaRashi().number(), "deg", round(nr.chart().lagna().degreeInSign(), 2)));
+        Map<String, Object> lagna = ordered("sign", nr.chart().lagnaRashi().number(), "deg", round(nr.chart().lagna().degreeInSign(), 2),
+                "nakshatra", padas.lagna().pada().nakshatra().name(), "pada", padas.lagna().pada().number());
+        marks(lagna, padas.lagna());
+        out.put("lagna", lagna);
         out.put("janma", janma(nr.chart().janmaNakshatra()));
         List<Object> houses = new ArrayList<>(12);
         for (Bhava b : nr.chart().bhavas()) {
@@ -155,6 +160,7 @@ public final class HeatServer {
             m.put("retro", r.retrograde());
             m.put("nakshatra", r.longitude().nakshatra().name());
             m.put("pada", r.longitude().pada());
+            marks(m, padas.grahas().get(r.graha()));
             m.put("natural", r.benefic() ? "BENEFIC" : "MALEFIC");
             m.put("functional", round(r.functional(), 3));
             m.put("yogakaraka", r.yogakaraka());
@@ -169,7 +175,14 @@ public final class HeatServer {
         for (Graha g : Graha.SEVEN) bav.put(g.name(), bySign(r -> nr.ashtakavarga().bav(g, r)));
         out.put("bav", bav);
         out.put("sav", bySign(r -> nr.ashtakavarga().sav(r)));
+        out.put("sources", ordered("vargottama", source(PadaReading.VARGOTTAMA), "gandanta", source(PadaReading.GANDANTA)));
         return out;
+    }
+
+    /** Whether the position's pada is vargottama, and the gandanta it is in, if any. */
+    private static void marks(Map<String, Object> m, PadaReading.Point p) {
+        m.put("vargottama", p.vargottama());
+        m.put("gandanta", p.gandanta() == null ? null : p.gandanta().name());
     }
 
     Map<String, Object> dasha(NatalReading nr, int depth) {
