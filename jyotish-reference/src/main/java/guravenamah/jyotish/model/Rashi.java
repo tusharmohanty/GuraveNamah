@@ -59,6 +59,11 @@ public enum Rashi {
         return ordinal() + 1;
     }
 
+    /** Its symbol, nature, weaknesses, what it signifies, and its rules and remedies, as Rath describes them (confirmed/rashi-nature.md). */
+    public RashiNature nature() {
+        return RashiNature.of(this);
+    }
+
     public Modality modality() {
         return Modality.values()[ordinal() % 3];
     }

@@ -4,7 +4,7 @@ The root `pom.xml` builds every module (run `ephemeris-service/native/build.sh` 
 
 | Module | Role |
 |---|---|
-| `jyotish-reference` | The one reference for `Graha`, `Rashi`, `Nakshatra` and `Pada`: names, lords, nadis, tattvas, pada aims, vargottama and Pushkara padas, the gandanta zones, the navatara count, and the 28 stars with Abhijit for the special nakshatras. Depends on nothing |
+| `jyotish-reference` | The one reference for `Graha`, `Rashi`, `Nakshatra` and `Pada`: names, lords, nadis, tattvas, pada aims, vargottama and Pushkara padas, the gandanta zones, the navatara count, the 28 stars with Abhijit for the special nakshatras, and each sign's nature as Rath describes it (`RashiNature`). Depends on nothing |
 | `ephemeris-service` | Engine: the Swiss Ephemeris through JNI, raw sidereal positions, and the `/chart` REST endpoint |
 | `jyotish-core` | Parashari domain: beans, BPHS rule tables, calculator interfaces and their implementations |
 | `jyotish-web` | Presentation only: the heat viewer page and its REST endpoints |
