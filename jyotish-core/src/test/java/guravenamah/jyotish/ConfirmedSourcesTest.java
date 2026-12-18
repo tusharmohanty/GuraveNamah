@@ -20,7 +20,8 @@ class ConfirmedSourcesTest {
 
     @Test
     void citationsAgreeWithTheConfirmedFiles() throws IOException {
-        for (Citation c : List.of(NadiMatch.SOURCE, FamilyTaras.SOURCE, SpecialReading.SOURCE, PadaReading.VARGOTTAMA, PadaReading.GANDANTA)) {
+        for (Citation c : List.of(NadiMatch.SOURCE, FamilyTaras.SOURCE, SpecialReading.SOURCE, PadaReading.VARGOTTAMA,
+                PadaReading.PUSHKARA, PadaReading.GANDANTA)) {
             String file = Files.readString(Path.of("..").resolve(c.rule()));
             int from = file.indexOf("\n## Sources\n");
             assertTrue(from >= 0, c.rule() + " has no Sources");
@@ -41,6 +42,8 @@ class ConfirmedSourcesTest {
                 SpecialReading.SOURCE.text());
         assertEquals("C.S. Patel, Navamsa in Astrology (Sagar Publications, 1997, reprinted 2001), \"Vargottama Navamsa\", pp. 22–23, "
                 + "after Jataka Parijata 1.34", PadaReading.VARGOTTAMA.text());
+        assertEquals("C.S. Patel, Navamsa in Astrology (Sagar Publications, 1997, reprinted 2001), \"Pushkara Navamsa\", p. 31, "
+                + "after Vidyamadhaviyam Part I, pp. 30–31", PadaReading.PUSHKARA.text());
         assertEquals("Maharshi Parashara, Brihat Parasara Hora Sastra (tr. R. Santhanam, Ranjan Publications), "
                 + "\"Remedies from Birth in Gandanta\", p. 1026", PadaReading.GANDANTA.text());
     }

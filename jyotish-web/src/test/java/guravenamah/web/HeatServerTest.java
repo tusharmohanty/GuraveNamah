@@ -88,20 +88,25 @@ class HeatServerTest {
         assertTrue(m.find(), r.body());
         assertEquals(saturn.e(), Double.parseDouble(m.group(1)), 1e-3);
         assertEquals(saturn.r(), Double.parseDouble(m.group(2)), 1e-3);
-        // The lagna and every planet say whether their pada is vargottama and which gandanta they are in, as the core finds.
+        // The lagna and every planet say whether their pada is vargottama or Pushkara and which gandanta they are in, as the
+        // core finds.
         var padas = guravenamah.jyotish.pada.PadaReading.of(chart);
         var l = padas.lagna();
         assertTrue(r.body().contains("\"lagna\":{\"sign\":8,\"deg\":" ), r.body());
         assertTrue(r.body().contains("\"nakshatra\":\"" + l.pada().nakshatra().name() + "\",\"pada\":" + l.pada().number()
-                + ",\"vargottama\":" + l.vargottama() + ",\"gandanta\":" + gandanta(l.gandanta()) + "}"), r.body());
+                + ",\"vargottama\":" + l.vargottama() + ",\"pushkara\":" + l.pushkara() + ",\"gandanta\":" + gandanta(l.gandanta())
+                + "}"), r.body());
         padas.grahas().forEach((g, pt) -> {
-            var pm = java.util.regex.Pattern.compile("\"g\":\"" + g.name() + "\"[^}]*\"vargottama\":(true|false),\"gandanta\":(null|\"[A-Z_]+\")")
+            var pm = java.util.regex.Pattern.compile("\"g\":\"" + g.name()
+                            + "\"[^}]*\"vargottama\":(true|false),\"pushkara\":(true|false),\"gandanta\":(null|\"[A-Z_]+\")")
                     .matcher(r.body());
             assertTrue(pm.find(), g + " " + r.body());
             assertEquals(String.valueOf(pt.vargottama()), pm.group(1), g + " vargottama");
-            assertEquals(gandanta(pt.gandanta()), pm.group(2), g + " gandanta");
+            assertEquals(String.valueOf(pt.pushkara()), pm.group(2), g + " pushkara");
+            assertEquals(gandanta(pt.gandanta()), pm.group(3), g + " gandanta");
         });
         assertTrue(r.body().contains("\"sources\":{\"vargottama\":{\"author\":\"C.S. Patel\""), r.body());
+        assertTrue(r.body().contains("\"pushkara\":{\"author\":\"C.S. Patel\",\"title\":\"Navamsa in Astrology\""), r.body());
         assertTrue(r.body().contains("\"rule\":\"confirmed/gandanta.md\""), r.body());
     }
 

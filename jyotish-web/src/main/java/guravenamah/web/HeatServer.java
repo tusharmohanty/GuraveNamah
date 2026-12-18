@@ -175,13 +175,15 @@ public final class HeatServer {
         for (Graha g : Graha.SEVEN) bav.put(g.name(), bySign(r -> nr.ashtakavarga().bav(g, r)));
         out.put("bav", bav);
         out.put("sav", bySign(r -> nr.ashtakavarga().sav(r)));
-        out.put("sources", ordered("vargottama", source(PadaReading.VARGOTTAMA), "gandanta", source(PadaReading.GANDANTA)));
+        out.put("sources", ordered("vargottama", source(PadaReading.VARGOTTAMA), "pushkara", source(PadaReading.PUSHKARA),
+                "gandanta", source(PadaReading.GANDANTA)));
         return out;
     }
 
-    /** Whether the position's pada is vargottama, and the gandanta it is in, if any. */
+    /** Whether the position's pada is vargottama or a Pushkara navamsa, and the gandanta it is in, if any. */
     private static void marks(Map<String, Object> m, PadaReading.Point p) {
         m.put("vargottama", p.vargottama());
+        m.put("pushkara", p.pushkara());
         m.put("gandanta", p.gandanta() == null ? null : p.gandanta().name());
     }
 

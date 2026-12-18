@@ -54,4 +54,24 @@ public record Pada(Nakshatra nakshatra, int number) {
     public boolean vargottama() {
         return navamsa() == rashi();
     }
+
+    /** Which navamsa of its sign the pada is, 1 to 9. */
+    public int numberInSign() {
+        return index() % 9 + 1;
+    }
+
+    /**
+     * Pushkara navamsa: the 7th and 9th navamsas of a fire sign, the 3rd and 5th of an earth sign, the 6th and 8th of an
+     * air sign, the 1st and 3rd of a water sign. 24 padas, two in each sign (confirmed/nakshatras.md).
+     */
+    public boolean pushkara() {
+        int n = numberInSign();
+        return switch (rashi().element()) {
+            case AGNI -> n == 7 || n == 9;
+            case PRITHVI -> n == 3 || n == 5;
+            case VAYU -> n == 6 || n == 8;
+            case JALA -> n == 1 || n == 3;
+            case AKASHA -> throw new IllegalStateException("no sign is of akasha");
+        };
+    }
 }

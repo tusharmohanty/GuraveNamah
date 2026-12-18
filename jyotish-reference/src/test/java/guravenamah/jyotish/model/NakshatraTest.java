@@ -9,6 +9,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static guravenamah.jyotish.model.Nakshatra.*;
@@ -63,6 +65,24 @@ class NakshatraTest {
         }
         assertEquals(Arrays.asList(Rashi.values()), vargottama.stream().map(Pada::rashi).toList());
         assertEquals(new Pada(ROHINI, 2), vargottama.get(1));
+    }
+
+    @Test
+    void twentyFourPushkaraPadasTwoInEachSign() {
+        List<Pada> pushkara = new ArrayList<>();
+        for (Nakshatra n : values()) for (Pada p : n.padas()) {
+            assertEquals((int) Math.round((p.start() - p.rashi().ordinal() * 30.0) / Pada.SPAN) + 1, p.numberInSign(), p.toString());
+            if (p.pushkara()) pushkara.add(p);
+        }
+        assertEquals(24, pushkara.size());
+        for (Rashi r : Rashi.values()) assertEquals(2, pushkara.stream().filter(p -> p.rashi() == r).count(), r.name());
+        // All are navamsas of benefic signs: Libra, Sagittarius, Pisces, Taurus, Cancer, Virgo.
+        assertEquals(Set.of(Rashi.LIBRA, Rashi.SAGITTARIUS, Rashi.PISCES, Rashi.TAURUS, Rashi.CANCER, Rashi.VIRGO),
+                pushkara.stream().map(Pada::navamsa).collect(Collectors.toSet()));
+        // Three are also vargottama, as Patel says (p. 33).
+        assertEquals(List.of(new Pada(ROHINI, 2), new Pada(PUNARVASU, 4), new Pada(UTTARA_ASHADHA, 1)),
+                pushkara.stream().filter(Pada::vargottama).toList());
+        assertEquals(List.of(new Pada(BHARANI, 3), new Pada(KRITTIKA, 1)), pushkara.subList(0, 2));
     }
 
     @Test

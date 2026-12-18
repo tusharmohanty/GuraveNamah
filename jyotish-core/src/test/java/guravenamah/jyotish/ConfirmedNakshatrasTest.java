@@ -60,4 +60,24 @@ class ConfirmedNakshatrasTest {
         for (Nakshatra n : Nakshatra.values()) for (Pada p : n.padas()) if (p.vargottama()) all.add(p);
         assertEquals(all, listed);
     }
+
+    @Test
+    void pushkaraNavamsas() throws IOException {
+        List<Pada> listed = new ArrayList<>();
+        for (var r : table("nakshatras.md", "Sign", "Element", "Navamsa of the sign", "Navamsa sign", "Nakshatra", "Pada")) {
+            Pada p = new Pada(named(Nakshatra.class, r.get(4)), Integer.parseInt(r.get(5)));
+            assertEquals(named(Rashi.class, r.get(0)), p.rashi(), p + " sign");
+            assertEquals(r.get(1), p.rashi().element().western(), p + " element");
+            assertEquals(r.get(2), ordinal(p.numberInSign()), p + " navamsa of the sign");
+            assertEquals(named(Rashi.class, r.get(3)), p.navamsa(), p + " navamsa sign");
+            listed.add(p);
+        }
+        List<Pada> all = new ArrayList<>();
+        for (Nakshatra n : Nakshatra.values()) for (Pada p : n.padas()) if (p.pushkara()) all.add(p);
+        assertEquals(all, listed);
+    }
+
+    private static String ordinal(int n) {
+        return n + switch (n) { case 1 -> "st"; case 2 -> "nd"; case 3 -> "rd"; default -> "th"; };
+    }
 }
