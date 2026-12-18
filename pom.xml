@@ -10,6 +10,7 @@
     <name>GuraveNamah (aggregator)</name>
     <!-- Build everything: ephemeris-service/native/build.sh first, then `mvn install` here. -->
     <modules>
+        <module>jyotish-reference</module>
         <module>ephemeris-service</module>
         <module>jyotish-core</module>
         <module>jyotish-web</module>

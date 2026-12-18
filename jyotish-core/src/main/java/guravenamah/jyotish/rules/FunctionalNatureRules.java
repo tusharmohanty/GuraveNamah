@@ -48,4 +48,24 @@ public final class FunctionalNatureRules {
     public static FunctionalNature stated(Rashi lagna, Graha g) {
         return TABLE.get(lagna).get(g);
     }
+
+    /**
+     * The owner's confirmed verdicts, which take precedence over the per-lagna verses (confirmed/functional-nature.md).
+     * Libra's Venus: the lagna lord is a functional benefic (Tushar, 2026-12-06), as BPHS 34.2-7 holds (the lagna lord
+     * is specially auspicious; an 8th lord who also owns a kona is auspicious). Vv. 33-34 call her neutral.
+     */
+    private static final Map<Rashi, Map<Graha, FunctionalNature>> CONFIRMED = new EnumMap<>(Rashi.class);
+
+    static {
+        CONFIRMED.put(Rashi.LIBRA, new EnumMap<>(Map.of(VENUS, BENEFIC)));
+    }
+
+    /**
+     * The verdict the project uses: the owner's confirmed one where there is one, else the verse's. Null when both are
+     * silent, so the general rules of vv. 1-17 apply.
+     */
+    public static FunctionalNature verdict(Rashi lagna, Graha g) {
+        Map<Graha, FunctionalNature> c = CONFIRMED.get(lagna);
+        return c != null && c.containsKey(g) ? c.get(g) : stated(lagna, g);
+    }
 }

@@ -4,6 +4,7 @@ import guravenamah.jyotish.Charts;
 import guravenamah.jyotish.Parashari;
 import guravenamah.jyotish.model.BirthData;
 import guravenamah.jyotish.model.Chart;
+import guravenamah.jyotish.model.Dignity;
 import guravenamah.jyotish.model.Graha;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -54,6 +55,64 @@ class ActivationTest {
         Activation b = act.at(nr, a.at(), false);
         assertEquals(a.house(5).dasha().heat(), b.house(5).dasha().heat(), 1e-12);
         assertTrue(b.house(5).dasha().why().isEmpty());
+    }
+
+    /** Ties to a house: sits > aspects > only owns, and two ties add up. */
+    @Test
+    void gradedTies() {
+        var sits = new DashaTransitActivation.Ties(true, 0, false);
+        var aspects = new DashaTransitActivation.Ties(false, 7, false);
+        var owns = new DashaTransitActivation.Ties(false, 0, true);
+        var aspectsAndOwns = new DashaTransitActivation.Ties(false, 7, true);
+        assertTrue(sits.amount() > aspects.amount() && aspects.amount() > owns.amount());
+        assertTrue(aspectsAndOwns.amount() > aspects.amount());
+        assertEquals("aspects and owns this house (7th)", aspectsAndOwns.direct());
+        assertEquals("who aspects and owns this house (7th)", aspectsAndOwns.passed());
+        assertEquals("sits here and owns it", new DashaTransitActivation.Ties(true, 0, true).direct());
+        assertEquals("who owns this house", owns.passed());
+
+        Chart c = P.charts().build(new BirthData("Pindayu example", LocalDate.of(1944, 5, 21), LocalTime.of(19, 1, 15),
+                "Asia/Kolkata", 13.6667, 79.3333, null));
+        Activation a = act.at(act.read(c), Instant.parse("1980-06-01T00:00:00Z"), true);
+        String md = "MD " + DashaTransitActivation.name(a.running().get(0).lord()) + " ";
+        double sit = 0, aspect = 0, own = Double.MAX_VALUE;
+        for (HouseHeat h : a.houses()) {
+            for (Reason r : h.dasha().why()) {
+                assertFalse(r.text().contains("dispositor of") && !r.text().contains("karaka"), r.text());
+                if (r.text().equals(md + "sits here")) sit = r.amount();
+                if (r.text().startsWith(md + "aspects this house")) aspect = r.amount();
+                if (r.text().equals(md + "owns this house")) own = Math.min(own, r.amount());
+            }
+        }
+        assertTrue(sit > aspect && aspect > 0, "sits " + sit + " aspects " + aspect);
+        if (own < Double.MAX_VALUE) assertTrue(aspect > own, "aspects " + aspect + " owns " + own);
+    }
+
+    @Test
+    void strengthAndGrowth() {
+        Chart c = P.charts().build(new BirthData("Pindayu example", LocalDate.of(1944, 5, 21), LocalTime.of(19, 1, 15),
+                "Asia/Kolkata", 13.6667, 79.3333, null));
+        NatalReading nr = act.read(c);
+        boolean grows = false, flat = false, dignified = false;
+        for (Graha g : Graha.values()) {
+            boolean vargottama = nr.navamsa().sign(g) == c.position(g).rashi();
+            Dignity d = P.dignity().dignity(c, g);
+            double points = switch (d) { case EXALTED -> 60; case MOOLATRIKONA -> 45; case OWN_SIGN -> 30; default -> 0; };
+            dignified |= points > 0;
+            // Vargottama adds a quarter; dignity adds up to a quarter by its BPHS points out of 60.
+            assertEquals(1 + (vargottama ? 0.25 : 0) + 0.25 * points / 60, act.strength(nr, g), 1e-12, g.name());
+            if (c.bhava(c.houseOf(g)).isUpachaya()) {
+                grows = true;
+                assertEquals(0.75, DashaTransitActivation.growth(c, g, 0), 1e-12);
+                assertEquals(1.0, DashaTransitActivation.growth(c, g, 0.5), 1e-12);
+                assertEquals(1.25, DashaTransitActivation.growth(c, g, 1), 1e-12);
+            } else {
+                flat = true;
+                assertEquals(1.0, DashaTransitActivation.growth(c, g, 0.9), 1e-12);
+            }
+        }
+        assertTrue(grows && flat, "the example chart has planets both in and out of upachaya houses");
+        assertTrue(dignified, "the example chart has a planet exalted or in its own sign or moolatrikona");
     }
 
     @Test

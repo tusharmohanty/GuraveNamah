@@ -9,7 +9,8 @@ Sidereal (Lahiri by default) planet positions, Rahu/Ketu, lagna and house cusps 
 * **Data:** the JPL-based compressed files `sepl_18.se1` (planets) and `semo_18.se1` (Moon), covering
   1800–2399 CE. Requests outside that range return HTTP 422 instead of silently falling back to a less accurate
   ephemeris.
-* **Java:** plain JDK 21, no runtime dependencies. A thin JNI bridge ([`native/swe_jni.c`](native/swe_jni.c))
+* **Java:** plain JDK 21. The only runtime dependency is this repository's `jyotish-reference`, which names the planets,
+  signs and nakshatras. A thin JNI bridge ([`native/swe_jni.c`](native/swe_jni.c))
   only passes arguments through; all astronomy is done by the Swiss Ephemeris.
 
 ## Build and test natively
@@ -17,16 +18,18 @@ Sidereal (Lahiri by default) planet positions, Rahu/Ketu, lagna and house cusps 
 Needs a C compiler, git, JDK 21 and Maven.
 
 ```sh
+ephemeris-service/native/build.sh             # clones the pinned release into build/native, builds libswejni.so (.dylib on macOS), copies .se1 files
+mvn -pl ephemeris-service -am package         # from the repository root: builds jyotish-reference too, runs the tests against build/native
 cd ephemeris-service
-./native/build.sh          # clones the pinned release into build/native, builds libswejni.so, copies .se1 files
-mvn package                # compiles and runs the tests against build/native
 SWE_LIB=build/native/libswejni.so SWE_EPHE_PATH=build/native/ephe java -jar target/ephemeris-service-0.1.0.jar
 ```
+
+On macOS use `libswejni.dylib` in `SWE_LIB`; `mvn package` picks the right name for the tests by itself.
 
 ## Docker
 
 ```sh
-docker build -t guravenamah/ephemeris-service ephemeris-service
+docker build -f ephemeris-service/Dockerfile -t guravenamah/ephemeris-service .    # from the repository root
 docker run -p 8080:8080 guravenamah/ephemeris-service
 ```
 

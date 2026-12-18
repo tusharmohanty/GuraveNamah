@@ -28,7 +28,13 @@ public record Conventions(boolean trueNode, NodeAspects nodeAspects, NodeExaltat
      */
     public enum NodeAspects { NONE, SEVENTH_ONLY, FIFTH_SEVENTH_NINTH }
 
-    public enum NodeExaltation { TAURUS_SCORPIO, GEMINI_SAGITTARIUS }
+    /**
+     * Rahu's and Ketu's exaltation (debilitation in the opposite sign).
+     * {@link #TAURUS_SCORPIO}: BPHS 47.34-39 and SC 16.1 [Classical]; no moolatrikona for the nodes.
+     * {@link #GEMINI_SCORPIO}: Rahu exalted in Gemini (Rath), Ketu in Scorpio (BPHS, SC); moolatrikonas Virgo and
+     * Pisces (Rath). Project default (Tushar, 2026-12-06; confirmed/node-dignities.md).
+     */
+    public enum NodeExaltation { TAURUS_SCORPIO, GEMINI_SCORPIO }
 
     /**
      * When the Moon counts as a natural benefic. Elongation e = Moon minus Sun, 0..360°.
@@ -55,9 +61,13 @@ public record Conventions(boolean trueNode, NodeAspects nodeAspects, NodeExaltat
      */
     public enum KartariNature { NATURAL, FUNCTIONAL }
 
-    /** Mean node, Rahu/Ketu 5-7-9 aspects and the 72° bright Moon rule (decided by Tushar 2026-12-04); other values are the rulebook's current defaults. */
+    /**
+     * Mean node, Rahu/Ketu 5-7-9 aspects and the 72° bright Moon rule (decided by Tushar 2026-12-04); Rahu exalted in
+     * Gemini, Ketu in Scorpio, moolatrikonas Virgo and Pisces (2026-12-06); other values are the rulebook's current
+     * defaults.
+     */
     public static final Conventions PROJECT = new Conventions(false, NodeAspects.FIFTH_SEVENTH_NINTH,
-            NodeExaltation.TAURUS_SCORPIO, BrightMoon.MORE_THAN_72_DEG_FROM_SUN, false, GRAHANA_SAME_SIGN,
+            NodeExaltation.GEMINI_SCORPIO, BrightMoon.MORE_THAN_72_DEG_FROM_SUN, false, GRAHANA_SAME_SIGN,
             KartariNature.NATURAL);
 
     public Conventions withBrightMoon(BrightMoon rule) {

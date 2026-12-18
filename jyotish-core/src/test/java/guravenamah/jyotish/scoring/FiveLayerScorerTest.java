@@ -101,9 +101,11 @@ class FiveLayerScorerTest {
         PlanetScore j = s.planets().get(JUPITER);
         assertEquals(-0.75, j.f());
         assertEquals(Yogas.MahapurushaName.HAMSA, j.mahapurusha());
-        // Strong capacity, negative direction for the native.
+        // Strong capacity, negative direction of his own (O). Venus joins him in Cancer that day; as Libra's lagna lord she
+        // is a functional benefic (confirmed/functional-nature.md), so her company lifts R to about zero.
         assertTrue(j.e() > 0.5, "E " + j.e());
-        assertTrue(j.r() < 0, "R " + j.r());
+        assertTrue(j.o() < 0, "O " + j.o());
+        assertTrue(j.r() < 0.1, "R " + j.r());
         // The 6th house: its lord's capacity shows as strength, separate from hs.
         HouseScore sixth = s.house(6);
         assertEquals(JUPITER, sixth.lord());

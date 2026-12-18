@@ -51,7 +51,9 @@ public final class ParashariVargaCalculator implements VargaCalculator {
             case D20 -> switch (m) { case MOVABLE -> Rashi.ARIES; case FIXED -> Rashi.SAGITTARIUS; case DUAL -> Rashi.LEO; };
             case D24 -> odd ? Rashi.LEO : Rashi.CANCER;
             case D27 -> switch (s.element()) {
-                case FIRE -> Rashi.ARIES; case EARTH -> Rashi.CANCER; case AIR -> Rashi.LIBRA; case WATER -> Rashi.CAPRICORN; };
+                case AGNI -> Rashi.ARIES; case PRITHVI -> Rashi.CANCER; case VAYU -> Rashi.LIBRA; case JALA -> Rashi.CAPRICORN;
+                case AKASHA -> throw new IllegalStateException("no sign is of ether");
+            };
             case D40 -> odd ? Rashi.ARIES : Rashi.LIBRA;
             case D30 -> throw new IllegalStateException();
         };

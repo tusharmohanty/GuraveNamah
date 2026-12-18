@@ -9,7 +9,7 @@
 <style>
 /* VOICE work tool, calm and exact
    IDEA the North Indian chart as drawn on a horoscope sheet, painted with heat
-   PICTURE the chart itself: outer band of each house = dasha heat, inner diamond = transit heat; a lifetime strip below
+   PICTURE the chart itself: outer band of each house = dasha heat, inner diamond = transit heat; lifetime strips below (dasha, then transit)
    COLOUR white or night ground, ink lines, red #d7301f hot, blue #2b6cb0 cool, saffron accent for "now"
    TYPE Hind 700 + Hind
    LAYOUT laptop: chart left, dasha and house reading right, strip full width under; phone: title, chart, slider, reading */
@@ -53,7 +53,7 @@ button:hover{border-color:var(--soft)}
 button:focus-visible,select:focus-visible,input:focus-visible,#strip:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
-#strip{width:100%;height:236px;display:block;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#strip{width:100%;height:440px;display:block;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .stripbox,.rangebox{position:relative}
 .tip{position:absolute;top:0;left:0;transform:translate(-50%,calc(-100% - 8px));background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;line-height:1.3;padding:5px 10px;border-radius:6px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;z-index:3;font-variant-numeric:tabular-nums}
 .tip.on{opacity:1}
@@ -77,14 +77,72 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 @media(max-width:600px){.timebar{position:sticky;top:0;z-index:2;background:var(--bg);padding-top:6px}}
 @media(prefers-reduced-motion:reduce){#chart path{transition:none!important}}
 #chart path.h{transition:fill .25s,fill-opacity .25s}
+[hidden]{display:none!important}
+.head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:0 0 4px}
+.head h1{margin:0}
+#saved,#fams{min-width:220px;max-width:100%}
+.pickers{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mode{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.mode button{border:0;border-radius:0}
+.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.mode button:focus-visible{outline-offset:-3px}
+body[data-mode=family] .solo,body:not([data-mode=family]) .fam{display:none!important}
+.family{margin:12px 0 22px}
+.members{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px;margin-bottom:14px}
+.member{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 12px 12px;display:grid;gap:8px;align-content:start}
+.member.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.member h3{font-size:16px;height:30px;margin:0;display:flex;justify-content:space-between;align-items:center}
+.member h3 button{min-height:28px;min-width:28px;padding:0 8px;font-size:14px;color:var(--soft)}
+.member select,.member>button{width:100%}
+.member p{margin:0;font-size:15px;min-height:3em}
+.member p b{display:block}
+.member p.bad{color:var(--hot)}
+.addchild{border-style:dashed;background:none;min-height:64px}
+@media(max-width:600px){.members{grid-template-columns:repeat(2,minmax(0,1fr))}.member{padding:8px 10px 10px}.member button,.member select{padding:0 8px}}
+#couple ul{margin:6px 0 0;padding-left:20px}
+#couple p{margin:0}
+.panel.taras{margin-top:14px}
+.relgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:4px 28px}
+.rel h3{font-size:16px;margin:12px 0 0}
+.rel ul{list-style:none;margin:0;padding:0}
+.rel li{display:grid;grid-template-columns:96px 1fr;gap:2px 12px;padding:8px 0;border-top:1px solid var(--rule)}
+.rel li:first-child{border-top:0}
+.rel li>b{overflow-wrap:anywhere}
+.rel li small{display:block;font-size:14px;color:var(--soft)}
+.tag.SUPPORTIVE{background:var(--cool)}.tag.DIFFICULT{background:var(--hot)}.tag.MIXED{background:#7d776c}
+.famsave{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.famsave label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+.famsave input{min-height:44px;border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:0 10px}
+table.special{table-layout:fixed;min-width:0}
+.special th,.special td{white-space:normal;vertical-align:top;overflow-wrap:anywhere}
+.special td b{display:block}
+.special .sig{display:block;margin-top:4px;font-weight:600;color:var(--acc)}.special .sig i{display:block;font-style:normal}
+.special small{display:block;font-size:14px;color:var(--soft);line-height:1.35;font-weight:400}.special .sig small{display:inline}
+.btns{display:flex;flex-wrap:wrap;gap:10px;grid-column:1/-1}
 </style>
 </head>
 <body>
 <main class="band"><div class="wrap">
-  <h1>Dasha and transit heat</h1>
-  <p class="sub" id="who">Sample chart, Libra lagna. Red is stressful, blue is supportive, depth of colour is how strongly the house is lit.</p>
+  <div class="head"><h1>Dasha and transit heat</h1><div class="pickers">
+    <div class="mode" role="group" aria-label="View"><button id="mSolo" aria-pressed="true">Individual</button><button id="mFam" aria-pressed="false">Family</button></div>
+    <select id="saved" class="solo" aria-label="Saved charts" hidden></select><select id="fams" class="fam store" aria-label="Saved families" hidden></select>
+  </div></div>
 
-  <div class="top">
+  <section class="family fam" aria-label="Family">
+    <div class="members" id="members"></div>
+    <div class="panel couple"><div id="couple" aria-live="polite"></div>
+      <p class="note">Nadis are compared by the janma nakshatra, which is the Moon's nakshatra at birth, not the lagna's. The chart below is read from the lagna.</p></div>
+    <div class="panel taras"><div id="taras" aria-live="polite"></div>
+      <p class="note">Counted from one person's janma nakshatra to the other's. These are traditional readings of the nakshatras alone. Before taking a harsh one literally, the source asks for support from the birth charts: planets in the badhaka sign, its lord, and planets in the 8th sign of its own table, which is often not the 8th house. This page does not check that.</p></div>
+    <div class="famsave store" hidden>
+      <label>Family name<input id="fn" maxlength="80" autocomplete="off" placeholder="to save this family"></label>
+      <button type="button" id="fsave" class="primary">Save family</button><button type="button" id="fdel">Delete family</button>
+    </div>
+    <p class="note" id="fmsg" aria-live="polite"></p>
+  </section>
+  <p class="sub" id="who">Red is stressful, blue is supportive, depth of colour is how strongly the house is lit.</p>
+
+  <div class="top result">
     <div class="chartbox">
       <svg id="chart" viewBox="0 0 400 400" role="img" aria-label="North Indian chart with dasha and transit heat"></svg>
       <div class="key"><span>Cool<span class="ramp"></span>Hot</span><span>Outer band: dasha</span><span>Inner diamond: transit</span><span id="acckey" style="color:var(--acc)">Gold italic: transiting planets</span></div>
@@ -113,191 +171,152 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
     </div>
   </div>
 
-  <section class="time">
-    <div class="controls" style="margin-bottom:0"><h2 style="font-size:22px;margin:0;margin-right:auto">The whole life, house by house</h2><select id="layer" aria-label="Strip layer"><option value="both">Dasha and transit</option><option value="d">Dasha only</option><option value="t">Transit only</option></select></div>
-    <p class="note" style="margin:0 0 8px">Top rows: mahadashas and antardashas. Below: houses 1 to 12, one column per month. Tap or drag to jump to a date.</p>
-    <div class="stripbox"><canvas id="strip" tabindex="0" aria-label="Lifetime heat strip"></canvas><div class="tip" id="tip"></div></div>
+  <section class="time result">
+    <div class="controls" style="margin-bottom:0"><h2 style="font-size:22px;margin:0;margin-right:auto">The whole life, house by house</h2></div>
+    <p class="note" style="margin:0 0 8px">Top rows: mahadashas and antardashas. Then two strips, each with houses 1 to 12 and one column per month: lit by the dasha, then lit by transits. Tap or drag to jump to a date.</p>
+    <div class="stripbox"><canvas id="strip" tabindex="0" aria-label="Lifetime heat strips: dasha above, transit below"></canvas><div class="tip" id="tip"></div></div>
   </section>
 
   <div class="two" style="margin-top:24px">
-    <section>
+    <section class="result">
       <h2 style="font-size:22px;margin:0 0 8px">Transits on this date</h2>
       <div class="scroll"><table id="tr"></table></div>
       <p class="note">Sun, Mars, Jupiter, Saturn and the nodes. The Moon, Mercury and Venus move too fast for a monthly view.</p>
     </section>
     <section>
-      <h2 style="font-size:22px;margin:0 0 8px">Birth details</h2>
-      <form class="form" id="birth">
+      <h2 style="font-size:22px;margin:0 0 8px" id="bh">Birth details</h2>
+      <form class="form" id="birth" novalidate>
+        <label class="store" hidden>Name<input id="nm" maxlength="80" autocomplete="off" placeholder="to save this chart"></label>
         <label>Date<input id="bd" type="date" value="1985-07-05"></label>
         <label>Time<input id="bt" type="time" value="10:30"></label>
         <label>Time zone<input id="tz" value="Asia/Kolkata" autocomplete="off"></label>
-        <label>Latitude<input id="lat" inputmode="decimal" value="28.61"></label>
-        <label>Longitude<input id="lon" inputmode="decimal" value="77.21"></label>
-        <label>Service URL<input id="base" placeholder="blank = this server or sample" autocomplete="off"></label>
-        <button class="primary" type="submit">Load chart</button>
+        <label>Latitude<input id="lat" value="28.61" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="28°37′N or 28.6167"></label>
+        <label>Longitude<input id="lon" value="77.21" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="77°13′E or 77.2167"></label>
+        <label>Service URL<input id="base" placeholder="blank = this server" autocomplete="off"></label>
+        <div class="btns"><button class="primary" type="submit">Load chart</button><button type="button" id="save" class="store" hidden>Save</button><button type="button" id="del" class="store" hidden>Delete</button></div>
       </form>
+      <p class="note">Latitude and longitude: degrees and minutes (28°37′N, 28 37 N, 28N37) or decimal degrees (28.6167). A plain 28.37 is decimal, which is 28°22.2′.</p>
+      <p class="note" id="marks"></p>
+      <p class="note" id="place"></p>
+      <p class="note" id="pmsg" aria-live="polite"></p>
       <p class="note" id="status">Loading...</p>
     </section>
   </div>
 
+  <section class="result" style="margin-top:24px">
+    <h2 style="font-size:22px;margin:0 0 8px">Special nakshatras</h2>
+    <table class="special"><thead><tr><th>Place in the count</th><th>From the lagna's, <span id="fromlagna"></span></th><th>From the Moon's, <span id="frommoon"></span></th></tr></thead><tbody id="special"></tbody></table>
+    <p class="note">In colour: who shows that side of life. The planets in the nakshatra; if it is empty, its lord; and if that lord is Rahu or Ketu, the planets with it too.</p>
+    <p class="note" id="specialsrc"></p>
+  </section>
+
   <details style="margin-top:20px">
     <summary>REST endpoints and their responses</summary>
 <pre>GET /api/natal?date=1985-07-05&amp;time=10:30&amp;tz=Asia/Kolkata&amp;lat=28.61&amp;lon=77.21
-{ "birthUtc":"1985-07-05T05:00:00Z", "lagna": {"sign": 7, "deg": 12.0},
-  "planets": [ {"g":"SATURN","lon":148.0,"sign":5,"house":11,"retro":false,"nakshatra":"Purva Phalguni","pada":2,
-                "natural":"MALEFIC","functional":1.0,"yogakaraka":true,"owns":[4,5]}, ... ],
-  "bav": {"SUN":[12 numbers], ...}, "sav": [12 numbers] }
+{ "birthUtc":"1985-07-05T05:00:00Z", "janma": {"nakshatra":"...","nadi":"..."},   (the Moon's nakshatra)
+  "lagna": {"sign":7,"deg":12.0,"nakshatra":"SWATI","pada":2,"vargottama":false,"pushkara":false,"gandanta":null},
+  "houses": [ {"house":1,"sign":7,"lords":["VENUS"]}, {"house":2,"sign":8,"lords":["MARS","KETU"]}, ... ],   (primary lord first)
+  "planets": [ {"g":"SATURN","lon":148.0,"sign":5,"house":11,"retro":false,"nakshatra":"PURVA_PHALGUNI","pada":2,
+                "vargottama":false,"pushkara":false,"gandanta":null,   (or "REVATI_ASHWINI", "ASHLESHA_MAGHA", "JYESHTHA_MULA")
+                "natural":"MALEFIC","functional":1.0,"yogakaraka":true,"dignity":"NEUTRAL","owns":[4,5],
+                "e":1.006,"r":0.604}, ... ],
+  (e: effective strength, K x C x (1 + 0.25 SC); r: net result, E x clip(O + 0.25 I); Planet Strength Model)
+  "bav": {"SUN":[12 numbers], ...}, "sav": [12 numbers],
+  "sources": {"vargottama":{"author":"C.S. Patel", ...}, "pushkara":{...}, "gandanta":{"author":"Maharshi Parashara", ...}} }
 
 GET /api/dasha?...birth...&amp;depth=2   (1 = MD, 2 = with AD, 3 = with PD)
 { "birthLord":"RAHU", "periods":[ {"lords":["RAHU"],"start":"1971-03-02T..Z","end":"...","sub":[ ... ]} ] }
 
 GET /api/activation?...birth...&amp;at=2009-06-01
 { "running":[{"level":1,"lord":"SATURN","start":"...","end":"..."}, ...],
-  "relations":[{"from":"SATURN","to":"RAHU","dist":2,"tone":"TENSE","bias":0.35}, ...],
-  "houses":[ {"house":7,"dasha":{"a":0.71,"heat":-0.32,"why":[{"text":"MD Saturn aspects (7th)","amt":0.5,"heat":-0.4}]},
-                        "transit":{"a":0.55,"heat":0.40,"why":[...]}}, ... ],
-  "transits":[{"g":"SATURN","lon":145.2,"house":11,"retro":false,"bav":3,"sav":27}, ...] }
+  "relations":[{"from":"SATURN","to":"RAHU","dist":2,"reverse":12,"tone":"TENSE","bias":0.35}, ...],
+  "houses":[ {"house":7,"dasha":{"a":0.71,"heat":-0.32,"tone":"COOL","why":[{"text":"MD Saturn aspects (7th)","amt":0.5,"heat":-0.4}]},
+                        "transit":{"a":0.55,"heat":0.40,"tone":"HOT","why":[...]}}, ... ],
+  "transits":[{"g":"SATURN","lon":145.2,"sign":5,"deg":25.2,"house":11,"retro":false,"bav":3,"sav":27}, ...] }
 
 GET /api/timeline?...birth...&amp;months=1200
 { "start":"1985-07-05T05:00:00Z", "monthSeconds":2629800,
-  "houses":[ [ [dashaA, dashaHeat, transitA, transitHeat], ...12 houses ], ...one row per month ] }</pre>
+  "houses":[ [ [dashaA, dashaHeat, transitA, transitHeat], ...12 houses ], ...one row per month ] }
+
+GET /api/special-nakshatras?...birth...   (counted from the lagna's nakshatra and from the Moon's)
+{ "lagna":{"start":"REVATI","places":[ {"special":"DESHA","number":12,"nakshatra":"PURVA_PHALGUNI","houses":[6],"lord":"VENUS","planets":[],
+                                         "significators":["VENUS"],"basis":"LORD"}, ... ]},
+  "moon":{...}, "source":{"author":"Sanjay Rath", "title":"Brihat Nakshatra", "section":"Special Nakshatra", ...} }
+
+GET /api/match/nadi?husband.date=...&amp;husband.time=...&amp;husband.tz=...&amp;husband.lat=...&amp;husband.lon=...&amp;wife.date=...   (a couple)
+GET /api/match/taras?husband.date=...&amp;wife.date=...&amp;child.1.date=...&amp;child.2.date=...   (a family, each to each)
+{ "husband":{"nakshatra":"UTTARA_ASHADHA","nadi":"ANTYA"}, "wife":{"nakshatra":"SWATI","nadi":"ANTYA"},
+  "balanced":false, "dominance":"WIFE", "effects":["WASTE","WHIMSICAL_ATTITUDES"],
+  "source":{"author":"Sanjay Rath", "title":"Brihat Nakshatra", "section":"Naga Nadi", "pages":"15", ...} }
+
+GET /api/people                                     saved charts, kept on the server
+{ "people":[ {"name":"...","date":"1985-07-05","time":"10:30","tz":"Asia/Kolkata","lat":"28.61","lon":"77.21"}, ... ] }
+POST /api/people   form body name=...&amp;...birth...   save or replace (header X-GuraveNamah: 1)
+DELETE /api/people?name=...                         delete (header X-GuraveNamah: 1); refused while in a saved family
+
+GET /api/families                                   saved families: the names of saved charts
+{ "families":[ {"name":"...","husband":"...","wife":"...","children":["...", ...]}, ... ] }
+POST /api/families   form body name=...&amp;husband=...&amp;wife=...&amp;child.1=...&amp;child.2=...   save or replace (header X-GuraveNamah: 1)
+DELETE /api/families?name=...                       delete the family, not its members' charts (header X-GuraveNamah: 1)</pre>
   </details>
 </div></main>
 
+<script type="application/json" id="reference">{{REFERENCE}}</script>
 <script>
 {
-const G=['SUN','MOON','MARS','MERCURY','JUPITER','VENUS','SATURN','RAHU','KETU'];
-const AB={SUN:'Su',MOON:'Mo',MARS:'Ma',MERCURY:'Me',JUPITER:'Ju',VENUS:'Ve',SATURN:'Sa',RAHU:'Ra',KETU:'Ke'};
-const NAME={SUN:'Sun',MOON:'Moon',MARS:'Mars',MERCURY:'Mercury',JUPITER:'Jupiter',VENUS:'Venus',SATURN:'Saturn',RAHU:'Rahu',KETU:'Ketu'};
-const SIGN=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
-const LORD=['MARS','VENUS','MERCURY','MOON','SUN','MERCURY','VENUS','MARS','JUPITER','SATURN','SATURN','JUPITER'];
-const KARAKA=['SUN','JUPITER','MARS','MOON','JUPITER','MARS','VENUS','SATURN','JUPITER','MERCURY','JUPITER','SATURN'];
-const ORDER=['KETU','VENUS','SUN','MOON','MARS','RAHU','JUPITER','SATURN','MERCURY'];
-const YRS={KETU:7,VENUS:20,SUN:6,MOON:10,MARS:7,RAHU:18,JUPITER:16,SATURN:19,MERCURY:17};
-const NAKS=['Ashwini','Bharani','Krittika','Rohini','Mrigashira','Ardra','Punarvasu','Pushya','Ashlesha','Magha','Purva Phalguni','Uttara Phalguni','Hasta','Chitra','Swati','Vishakha','Anuradha','Jyeshtha','Mula','Purva Ashadha','Uttara Ashadha','Shravana','Dhanishta','Shatabhisha','Purva Bhadrapada','Uttara Bhadrapada','Revati'];
+/* This page only displays. Every position, period, score and judgement comes from the REST answers of jyotish-web,
+   which takes them from jyotish-core. The server writes the display names into #reference (PageReference.java). */
+const REF=(()=>{const t=document.getElementById('reference').textContent;
+  if(t.startsWith('{{')){document.getElementById('status').textContent='This is the source file of the page. Open it from the heat server (jyotish-web), or save a copy from there.';throw new Error('page not served by jyotish-web')}
+  return JSON.parse(t)})();
+const NAME=REF.planets, SIGN=REF.signs, NAK=REF.nakshatras, NADI=REF.nadis, DOM=REF.dominance, EFFECT=REF.effects, TARA=REF.taras, MEANS=REF.taraMeanings, MANNER=REF.manners, CHILD=REF.childEffects, SPECIAL=REF.specials, SHOWS=REF.specialMeanings, BASIS=REF.bases, GAND=REF.gandantas;
+const AB=Object.fromEntries(Object.entries(NAME).map(([id,n])=>[id,n.slice(0,2)]));
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const YEAR=365.25*864e5, MONTH=YEAR/12;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clip=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x));
-const norm=a=>a<=0?0:a/(a+0.8);
-const hOf=(sign,lag)=>((sign-lag+12)%12)+1;
-const plus=(h,n)=>((h-1+n-1)%12)+1;
 
-/* ---------- Sample data, shaped like GET /api/natal ---------- */
-function seeded(seed){let s=seed;return()=>(s=s*16807%2147483647)/2147483647}
-function sampleNatal(){
-  const lag=6, lon={SUN:80,MOON:317,MARS:130,MERCURY:93,JUPITER:175,VENUS:102,SATURN:148,RAHU:338,KETU:158};
-  const fn={SUN:-0.75,MOON:-0.1,MARS:-0.75,MERCURY:0.75,JUPITER:-0.75,VENUS:0,SATURN:1,RAHU:0,KETU:0};
-  const nat={SUN:'MALEFIC',MOON:'BENEFIC',MARS:'MALEFIC',MERCURY:'BENEFIC',JUPITER:'BENEFIC',VENUS:'BENEFIC',SATURN:'MALEFIC',RAHU:'MALEFIC',KETU:'MALEFIC'};
-  const planets=G.map(g=>{const s=Math.floor(lon[g]/30),nk=Math.floor(lon[g]/(360/27));
-    return{g,lon:lon[g],sign:s+1,house:hOf(s,lag),retro:g==='RAHU'||g==='KETU',nakshatra:NAKS[nk],pada:Math.floor((lon[g]%(360/27))/(360/108))+1,
-      natural:nat[g],functional:fn[g],yogakaraka:g==='SATURN',owns:LORD.map((l,i)=>l===g?hOf(i,lag):0).filter(Boolean).sort((a,b)=>a-b)}});
-  const tot={SUN:48,MOON:49,MARS:39,MERCURY:54,JUPITER:56,VENUS:52,SATURN:39}, bav={}, r=seeded(7);
-  for(const g in tot){const a=Array(12).fill(0);let n=tot[g];while(n>0){const i=Math.floor(r()*12);if(a[i]<8){a[i]++;n--}}bav[g]=a}
-  const sav=Array(12).fill(0).map((_,i)=>Object.values(bav).reduce((s,a)=>s+a[i],0));
-  return{lagna:{sign:lag+1,deg:12},planets,bav,sav,sample:true};
-}
-/* Vimshottari from the Moon, shaped like GET /api/dasha */
-function sampleDasha(natal,birth){
-  const moon=natal.planets.find(p=>p.g==='MOON').lon, nl=360/27, idx=Math.floor(moon/nl), frac=(moon%nl)/nl;
-  const first=idx%9; let t=birth-frac*YRS[ORDER[first]]*YEAR;
-  const build=(lords,start,len,depth)=>{const out={lords,start,end:start+len,sub:[]};
-    if(depth>1){let s=start;const k=ORDER.indexOf(lords[lords.length-1]);
-      for(let i=0;i<9;i++){const L=ORDER[(k+i)%9],l=len*YRS[L]/120;out.sub.push(build([...lords,L],s,l,depth-1));s+=l}}
-    return out};
-  const periods=[];for(let i=0;i<10;i++){const L=ORDER[(first+i)%9],len=YRS[L]*YEAR;periods.push(build([L],t,len,3));t+=len}
-  return{birthLord:ORDER[first],periods};
-}
-/* Approximate geocentric sidereal longitudes (circular orbits), for the sample only */
-function sky(ms){
-  const d=(ms-Date.UTC(2000,0,1,12))/864e5, ay=23.853+0.013969*d/365.25, rad=Math.PI/180;
-  const sun=280.46+0.9856474*d, le=(sun+180)*rad;
-  const geo=(L,a)=>{const x=a*Math.cos(L*rad)-Math.cos(le),y=a*Math.sin(L*rad)-Math.sin(le);return Math.atan2(y,x)/rad};
-  const p={SUN:sun,MARS:geo(355.45+0.5240208*d,1.5237),JUPITER:geo(34.40+0.0830853*d,5.2026),SATURN:geo(49.94+0.0334443*d,9.5549),RAHU:125.04-0.0529539*d};
-  p.KETU=p.RAHU+180;const o={};for(const g in p)o[g]=((p[g]-ay)%360+360)%360;return o;
-}
-
-/* ---------- Activation, shaped like GET /api/activation ---------- */
-const TW={SUN:0.25,MARS:0.45,JUPITER:1,SATURN:1,RAHU:0.8,KETU:0.6};
-const houseHeat=h=>[6,8,12].includes(h)?1:[3,11].includes(h)?0.3:[1,5,9].includes(h)?-1:[4,7,10].includes(h)?-0.5:0;
-function aspects(g,h){const n=[7];if(g==='MARS')n.push(4,8);if(g==='JUPITER'||g==='RAHU'||g==='KETU')n.push(5,9);if(g==='SATURN')n.push(3,10);return n.map(k=>[plus(h,k),k])}
-function running(dasha,ms){const c=[];let lv=dasha.periods;while(lv&&lv.length){const p=lv.find(x=>ms>=x.start&&ms<x.end);if(!p)break;c.push(p);lv=p.sub}return c}
-const ord=n=>n+(n===1?'st':n===2?'nd':n===3?'rd':'th');
-function activation(natal,dasha,ms,withWhy){
-  const P={};natal.planets.forEach(p=>P[p.g]=p);
-  const lag=natal.lagna.sign-1;
-  const lordHeat=g=>{const p=P[g];return-(0.5*(p.yogakaraka||p.natural==='BENEFIC'?1:-1)+0.5*p.functional)};
-  const D=Array.from({length:13},()=>({raw:0,hs:0,why:[]})), T=Array.from({length:13},()=>({raw:0,hs:0,why:[]}));
-  const add=(A,h,amt,heat,text)=>{A[h].raw+=amt;A[h].hs+=amt*heat;if(withWhy)A[h].why.push({text,amt,heat})};
-  const chain=running(dasha,ms), lv=['MD','AD','PD'], wt=[1,0.6,0.35];
-  let rel=null;
-  chain.forEach((per,i)=>{
-    const L=per.lords[per.lords.length-1], w=wt[i], tag=lv[i]+' '+NAME[L], p=P[L], hl=lordHeat(L);
-    let bias=0;
-    if(i>0){const prev=P[chain[i-1].lords[i-1]],dist=((p.sign-prev.sign+12)%12)+1;
-      bias=[2,12,6,8].includes(dist)?0.35:[1,4,5,7,9,10].includes(dist)?-0.25:0;
-      if(i===1)rel={dist,bias}; if(i===2&&rel)rel.pd={dist,bias}}
-    const mix=(x,h,k=0.6)=>clip(k*x+(1-k)*houseHeat(h)+bias);
-    p.owns.forEach(h=>add(D,h,w,mix(hl,h),`${tag} owns this house`));
-    add(D,p.house,w,mix(hl,p.house),`${tag} sits here`);
-    natal.planets.filter(q=>q.g!==L&&q.house===p.house).forEach(q=>q.owns.forEach(h=>add(D,h,0.5*w,mix(lordHeat(q.g),h),`${NAME[q.g]} joins ${tag} and owns this house`)));
-    aspects(L,p.house).forEach(([h,k])=>{add(D,h,0.5*w,mix(hl,h,0.7),`${tag} aspects this house (${ord(k)})`);
-      natal.planets.filter(q=>q.house===h&&q.g!==L).forEach(q=>q.owns.forEach(o=>add(D,o,0.3*w,mix(lordHeat(q.g),o),`${tag} aspects ${NAME[q.g]}, who owns this house`)))});
-    const disp=LORD[p.sign-1]; if(disp!==L)add(D,P[disp].house,0.3*w,mix(lordHeat(disp),P[disp].house),`${NAME[disp]}, dispositor of ${tag}, sits here`);
-    KARAKA.forEach((k,j)=>{if(k===L)add(D,j+1,0.3*w,mix(hl,j+1),`${tag} is karaka of this house`)});
-  });
-  const s=sky(ms), s2=sky(ms+864e5), tr=[];
-  for(const g in TW){
-    const lon=s[g],sign=Math.floor(lon/30),h=hOf(sign,lag),retro=g==='RAHU'||g==='KETU'?true:((s2[g]-lon+540)%360-180)<0;
-    const bav=natal.bav[g]?natal.bav[g][sign]:-1, sav=natal.sav[sign];
-    const bh=bav>=0?clip((4-bav)/4):clip((28-sav)/8);
-    const nat=g==='JUPITER'?1:-1, fh=-(0.5*nat+0.5*(P[g].functional));
-    const heat=clip(0.6*fh+0.4*bh);
-    const trig=h2=>1+norm(D[h2].raw);
-    tr.push({g,lon,sign:sign+1,house:h,retro,bav,sav});
-    const bt=bav>=0?`${bav} of 8 bindus`:`SAV ${sav}`;
-    add(T,h,TW[g]*trig(h),heat,`${NAME[g]} transits here, ${bt}${trig(h)>1.3?', dasha already lit: trigger':''}`);
-    natal.planets.filter(q=>q.house===h&&Math.abs(q.lon%30-lon%30)<=3).forEach(q=>add(T,h,0.3*TW[g],heat,`${NAME[g]} crosses natal ${NAME[q.g]}`));
-    aspects(g,h).forEach(([a,k])=>add(T,a,0.5*TW[g]*trig(a),heat,`${NAME[g]} aspects from house ${h} (${ord(k)})`));
-  }
-  const fin=A=>A.slice(1).map((x,i)=>({house:i+1,a:norm(x.raw),heat:x.raw?x.hs/x.raw:0,why:x.why}));
-  return{running:chain,relation:rel,houses:fin(D).map((d,i)=>({house:i+1,dasha:d,transit:fin(T)[i]})),transits:tr};
-}
-
-/* ---------- REST client: blank URL = sample data ---------- */
-let natal,dasha,birthMs,cur,sel=null,timeline=null;
-let remote=null, token=0, timer2=null;
+/* ---------- REST client: blank URL = the server this page came from ---------- */
+let natal=null,dasha,birthMs,cur,sel=null,timeline=null,monthMs,months;   // months: columns of the timeline
+let remote=null, token=0, timer2=null, loads=0, shown=null;   // shown: the birth of the chart on screen, as a query
 const birthQ=()=>new URLSearchParams({date:$('bd').value,time:$('bt').value,tz:$('tz').value,lat:$('lat').value,lon:$('lon').value});
 const getJSON=async u=>{const r=await fetch(u);const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j};
 const fixP=p=>({...p,start:Date.parse(p.start),end:Date.parse(p.end),sub:(p.sub||[]).map(fixP)});
-function fromServer(a){const r=a.relations||[];
-  return{running:a.running.map(fixP),relation:r[0]?{dist:r[0].dist,bias:r[0].bias,pd:r[1]?{dist:r[1].dist,bias:r[1].bias}:null}:null,houses:a.houses,transits:a.transits}}
+const midMonth=m=>birthMs+(m+0.5)*monthMs;
+const showResults=on=>document.querySelectorAll('.result').forEach(el=>el.hidden=!on);
+function noChart(head,why){token++;clearTimeout(timer2);if(timer){clearInterval(timer);timer=null;$('play').textContent='Play'}
+  natal=last=timeline=null;showResults(false);$('place').textContent='';$('who').textContent=head;$('status').textContent=why}
 async function probe(){try{const j=await getJSON('health');if(j.status==='ok')return '.'}catch(e){}return null}
+const connect=async()=>remote=$('base').value.trim().replace(/\/$/,'')||await probe();
 async function load(){
-  const typed=$('base').value.trim().replace(/\/$/,'');
-  remote=typed||await probe();
-  if(!remote){
-    birthMs=new Date($('bd').value+'T'+$('bt').value).getTime();
-    natal=sampleNatal();dasha=sampleDasha(natal,birthMs);
-    timeline=Array.from({length:1200},(_,m)=>activation(natal,dasha,birthMs+(m+0.5)*MONTH,false).houses);
-    $('status').textContent='Sample data: a made-up Libra chart with approximate planet motion. Run the heat server (jyotish-web) and open the page from it, or enter its address above, to read real positions.';
-  }else{
-    const q=birthQ();
-    $('status').textContent='Loading from the service...';
-    try{
-      const [n,d,t]=await Promise.all([getJSON(remote+'/api/natal?'+q),getJSON(remote+'/api/dasha?'+q+'&depth=2'),getJSON(remote+'/api/timeline?'+q+'&months=1200')]);
-      natal=n;birthMs=Date.parse(n.birthUtc);dasha={...d,periods:d.periods.map(fixP)};
-      timeline=t.houses.map(row=>row.map(v=>({dasha:{a:v[0],heat:v[1]},transit:{a:v[2],heat:v[3]}})));
-      $('status').textContent='Live data from the heat service: Swiss Ephemeris positions, Lahiri, mean node, whole-sign houses.';
-    }catch(e){$('status').textContent='The service did not answer ('+e.message+'). Showing sample data.';$('base').value='';remote=null;return load()}
-  }
-  $('who').textContent=(remote?'':'Sample chart, ')+SIGN[natal.lagna.sign-1]+' lagna. Red is stressful, blue is supportive, depth of colour is how strongly the house is lit.';
+  const mine=++loads;
+  await connect();if(mine!==loads)return;
+  if(!remote){storeUI(false);peopleFrom=null;
+    noChart('Not connected to the heat service.','This page shows what the heat service works out, and it is not running here. Start jyotish-web and open the page from it, or enter its address above.');return}
+  if(peopleFrom!==remote)refreshPeople();
+  const q=birthQ();let n,d,t,s;
+  $('status').textContent='Loading from the service...';
+  try{[n,d,t,s]=await Promise.all([getJSON(remote+'/api/natal?'+q),getJSON(remote+'/api/dasha?'+q+'&depth=2'),getJSON(remote+'/api/timeline?'+q+'&months=1200'),getJSON(remote+'/api/special-nakshatras?'+q)])}
+  catch(e){if(mine===loads)noChart('No chart loaded.','The service could not load this chart: '+e.message);return}
+  if(mine!==loads)return;
+  shown=q;natal=n;birthMs=Date.parse(t.start);monthMs=t.monthSeconds*1000;months=t.houses.length;
+  dasha={...d,periods:d.periods.map(fixP)};
+  timeline=t.houses.map(row=>row.map(v=>({dasha:{a:v[0],heat:v[1]},transit:{a:v[2],heat:v[3]}})));
+  const dms=(v,pos,neg)=>{const a=Math.abs(v);let d=Math.floor(a),m=Math.floor((a-d)*60),sc=Math.round(((a-d)*60-m)*60);if(sc===60){sc=0;m++}if(m===60){m=0;d++}return d+'°'+String(m).padStart(2,'0')+'′'+String(sc).padStart(2,'0')+'″ '+(v<0?neg:pos)};
+  $('place').textContent=n.place?'Place used: '+dms(n.place.lat,'N','S')+', '+dms(n.place.lon,'E','W')+' ('+n.place.lat.toFixed(4)+', '+n.place.lon.toFixed(4)+').':'';
+  $('status').textContent='Live data from the heat service: Swiss Ephemeris positions, Lahiri, mean node, whole-sign houses.';
+  const marked=(f,say)=>[...(f(n.lagna)?['the lagna'+say(n.lagna)]:[]),...n.planets.filter(f).map(p=>NAME[p.g]+say(p))];
+  const vg=marked(p=>p.vargottama,()=>''), pk=marked(p=>p.pushkara,()=>''), gd=marked(p=>p.gandanta,p=>' ('+GAND[p.gandanta]+')');
+  $('marks').innerHTML=esc('Vargottama: '+(vg.join(', ')||'none')+'. Pushkara navamsa: '+(pk.join(', ')||'none')+'. Gandanta: '+(gd.join(', ')||'none')+'.')
+    +' '+cite(n.sources.vargottama)+' '+cite(n.sources.pushkara)+' '+cite(n.sources.gandanta);
+  const who=$('nm').value.trim();
+  $('who').textContent=(who?who+', ':'')+SIGN[natal.lagna.sign-1]+' lagna. Red is stressful, blue is supportive, depth of colour is how strongly the house is lit.';
   const y0=new Date(birthMs).getFullYear();
-  $('yr').innerHTML=Array.from({length:100},(_,i)=>`<option>${y0+i}</option>`).join('');
-  const nowM=Math.floor((Date.now()-birthMs)/MONTH);
-  setMonth(clip(nowM,0,1199));
+  $('yr').innerHTML=Array.from({length:Math.ceil(months/12)},(_,i)=>`<option>${y0+i}</option>`).join('');
+  $('t').max=months-1;drawSpecial(s);showResults(true);
+  setMonth(today());
 }
+const today=()=>clip(Math.floor((Date.now()-birthMs)/monthMs),0,months-1);
 
 /* ---------- Colour ---------- */
 const C={cool:[43,108,176],mid:[201,194,184],hot:[215,48,31]};
@@ -310,7 +329,6 @@ const POLY=[[[200,0],[300,100],[200,200],[100,100]],[[0,0],[200,0],[100,100]],[[
 const cen=p=>[p.reduce((s,v)=>s+v[0],0)/p.length,p.reduce((s,v)=>s+v[1],0)/p.length];
 const pts=p=>p.map(v=>v.join(',')).join(' ');
 function drawChart(act){
-  const lag=natal.lagna.sign-1;
   let svg='';
   act.houses.forEach((h,i)=>{
     const P=POLY[i],c=cen(P),inner=P.map(v=>[c[0]+(v[0]-c[0])*.5,c[1]+(v[1]-c[1])*.5]);
@@ -322,9 +340,9 @@ function drawChart(act){
   POLY.forEach((P,i)=>{
     const c=cen(P),near=P.reduce((a,v)=>Math.hypot(v[0]-200,v[1]-200)<Math.hypot(a[0]-200,a[1]-200)?v:a);
     const sn=[c[0]+(near[0]-c[0])*.62,c[1]+(near[1]-c[1])*.62];
-    svg+=`<text x="${sn[0]}" y="${sn[1]+5}" text-anchor="middle" font-size="14" fill="var(--soft)" pointer-events="none">${(lag+i)%12+1}</text>`;
-    const nat=natal.planets.filter(p=>p.house===i+1).map(p=>AB[p.g]+(p.retro&&!['RAHU','KETU'].includes(p.g)?'℞':''));
-    const trs=act.transits.filter(t=>t.house===i+1).map(t=>AB[t.g]+(t.retro&&!['RAHU','KETU'].includes(t.g)?'℞':''));
+    svg+=`<text x="${sn[0]}" y="${sn[1]+5}" text-anchor="middle" font-size="14" fill="var(--soft)" pointer-events="none">${natal.houses[i].sign}</text>`;
+    const nat=natal.planets.filter(p=>p.house===i+1).map(p=>AB[p.g]+(p.retro?'℞':''));
+    const trs=act.transits.filter(t=>t.house===i+1).map(t=>AB[t.g]+(t.retro?'℞':''));
     const big=P.length===4, y0=c[1]-(big?16:8);
     const lines=[];for(let k=0;k<nat.length;k+=big?3:2)lines.push(nat.slice(k,k+(big?3:2)).join(' '));
     lines.forEach((l,k)=>svg+=`<text x="${c[0]}" y="${y0+k*17}" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)" pointer-events="none">${esc(l)}</text>`);
@@ -339,45 +357,60 @@ const fmt=ms=>{const d=new Date(ms);return MON[d.getMonth()]+' '+d.getFullYear()
 function drawPanels(act){
   $('dasha').innerHTML=act.running.map((p,i)=>{const L=p.lords[p.lords.length-1];
     return`<span class="lv">${['Mahadasha','Antardasha','Pratyantar'][i]}</span><span class="lord">${NAME[L]}</span><span class="dt">${fmt(p.start)} to ${fmt(p.end)}</span>`}).join('');
-  const r=act.relation, chain=act.running.map(p=>NAME[p.lords[p.lords.length-1]]);
-  const word=b=>b>0?'<span class="tag" style="background:var(--hot)">tense</span>':b<0?'<span class="tag" style="background:var(--cool)">supportive</span>':'<span class="tag" style="background:#8a857d">neutral</span>';
-  $('rel').innerHTML=r?`${word(r.bias)} ${esc(chain[1])} is ${r.dist}/${(14-r.dist)%12||12} from ${esc(chain[0])}`+(r.pd?`<br>${word(r.pd.bias)} ${esc(chain[2])} is ${r.pd.dist}/${(14-r.pd.dist)%12||12} from ${esc(chain[1])}`:''):'';
-  const h=act.houses[sel-1], lag=natal.lagna.sign-1, sign=(lag+sel-1)%12;
-  const meter=(lbl,x)=>`<span>${lbl}</span><span class="meter"><span style="width:${Math.round(x.a*100)}%;background:${rgb(heatRGB(x.heat))}"></span></span><b style="font-weight:600;white-space:nowrap">${x.heat>0.15?'hot':x.heat<-0.15?'cool':'mixed'}, ${Math.round(x.a*100)}%</b>`;
+  const TAG={TENSE:'var(--hot)',SUPPORTIVE:'var(--cool)',NEUTRAL:'#8a857d'};
+  $('rel').innerHTML=act.relations.map(r=>`<span class="tag" style="background:${TAG[r.tone]}">${r.tone.toLowerCase()}</span> ${NAME[r.to]} is ${r.dist}/${r.reverse} from ${NAME[r.from]}`).join('<br>');
+  const h=act.houses[sel-1], n=natal.houses[sel-1];
+  const meter=(lbl,x)=>`<span>${lbl}</span><span class="meter"><span style="width:${Math.round(x.a*100)}%;background:${rgb(heatRGB(x.heat))}"></span></span><b style="font-weight:600;white-space:nowrap">${x.tone.toLowerCase()}, ${Math.round(x.a*100)}%</b>`;
   const list=xs=>xs.length?'<ul class="why">'+xs.slice().sort((a,b)=>b.amt-a.amt).map(w=>`<li><i style="background:${rgb(heatRGB(w.heat))}"></i><span>${esc(w.text)}</span><b>${w.amt.toFixed(2)}</b></li>`).join('')+'</ul>':'<p class="note" style="margin:4px 0 0">Nothing reaches this house.</p>';
-  $('house').innerHTML=`<h2>House ${sel}: ${SIGN[sign]}, lord ${NAME[LORD[sign]]}</h2><div class="meters">${meter('Dasha',h.dasha)}${meter('Transit',h.transit)}</div>`+
+  $('house').innerHTML=`<h2>House ${sel}: ${SIGN[n.sign-1]}, ${n.lords.map((l,i)=>(i?'co-lord ':'lord ')+NAME[l]).join(', ')}</h2><div class="meters">${meter('Dasha',h.dasha)}${meter('Transit',h.transit)}</div>`+
     `<div style="font-weight:600;margin-top:8px">From the dasha</div>${list(h.dasha.why)}<div style="font-weight:600;margin-top:10px">From transits</div>${list(h.transit.why)}`;
   $('tr').innerHTML='<thead><tr><th>Planet</th><th>Sign</th><th class="n">House</th><th class="n">Bindus</th><th class="n">SAV</th><th>Retro</th></tr></thead><tbody>'+
-    act.transits.map(t=>`<tr><td>${NAME[t.g]}</td><td>${SIGN[t.sign-1]} ${(t.lon%30).toFixed(0)}°</td><td class="n">${t.house}</td><td class="n">${t.bav<0?'':t.bav}</td><td class="n">${t.sav}</td><td>${['RAHU','KETU'].includes(t.g)?'':t.retro?'R':''}</td></tr>`).join('')+'</tbody>';
+    act.transits.map(t=>`<tr><td>${NAME[t.g]}</td><td>${SIGN[t.sign-1]} ${t.deg.toFixed(0)}°</td><td class="n">${t.house}</td><td class="n">${t.bav<0?'':t.bav}</td><td class="n">${t.sav}</td><td>${t.retro?'R':''}</td></tr>`).join('')+'</tbody>';
 }
 
-/* ---------- Lifetime strip ---------- */
+/* The special nakshatras, from each of the two starts. They do not change with the date. */
+function drawSpecial(s){
+  const house=g=>natal.planets.find(p=>p.g===g).house;
+  const cell=p=>`<td><b>${NAK[p.nakshatra]}</b><small>house${p.houses.length>1?'s':''} ${p.houses.join(' and ')}, lord ${NAME[p.lord]}</small>`+
+    `<span class="sig">${p.significators.map(g=>'<i>'+NAME[g]+' <small>in house '+house(g)+'</small></i>').join('')}</span><small>${BASIS[p.basis]}</small></td>`;
+  $('fromlagna').textContent=NAK[s.lagna.start];$('frommoon').textContent=NAK[s.moon.start];
+  $('special').innerHTML=s.lagna.places.map((p,i)=>`<tr><td><b>${p.number}. ${SPECIAL[p.special]}</b><small>${SHOWS[p.special]}</small></td>${cell(p)}${cell(s.moon.places[i])}</tr>`).join('');
+  $('specialsrc').innerHTML=cite(s.source);
+}
+
+/* ---------- Lifetime strips: dasha above, transit below, never blended ---------- */
 const strip=$('strip');
+const STRIP={L:26,top:40,lab:20,gap:12};
 function drawStrip(){
   if(!timeline)return;
   const dpr=window.devicePixelRatio||1,W=strip.clientWidth,H=strip.clientHeight;
   strip.width=W*dpr;strip.height=H*dpr;const x=strip.getContext('2d');x.scale(dpr,dpr);
   const ink=getComputedStyle(document.body).color,soft=getComputedStyle($('status')).color,acc=getComputedStyle($('acckey')).color;
-  const L=26,top=40,rh=(H-top-2)/12,cw=(W-L)/1200,end=birthMs+1200*MONTH,X=ms=>L+(ms-birthMs)/(end-birthMs)*(W-L);
+  const {L,top,lab,gap}=STRIP,rh=(H-top-2*lab-gap-2)/24,cw=(W-L)/months,end=birthMs+months*monthMs,X=ms=>L+(ms-birthMs)/(end-birthMs)*(W-L);
   x.font='600 13px Hind, system-ui, sans-serif';x.textBaseline='middle';
   let alt=0;
   dasha.periods.forEach(p=>{const a=Math.max(X(p.start),L),b=Math.min(X(p.end),W);if(b<=a)return;
     x.fillStyle=alt++%2?'rgba(128,128,128,.28)':'rgba(128,128,128,.14)';x.fillRect(a,0,b-a-1,22);
     x.fillStyle=ink;const nm=b-a>70?NAME[p.lords[0]]:AB[p.lords[0]];if(b-a>22)x.fillText(nm,a+4,11);
     p.sub.forEach((s,k)=>{const c=Math.max(X(s.start),L),d=Math.min(X(s.end),W);if(d>c){x.fillStyle=k%2?'rgba(128,128,128,.35)':'rgba(128,128,128,.15)';x.fillRect(c,25,d-c,10)}})});
-  for(let m=0;m<1200;m++)for(let h=0;h<12;h++){const v=timeline[m][h],ly=$('layer').value,wd=ly==='t'?0:ly==='d'?1:0.6,wt=1-wd,a=wd*v.dasha.a+wt*v.transit.a,heat=a?(wd*v.dasha.a*v.dasha.heat+wt*v.transit.a*v.transit.heat)/a:0;
-    x.fillStyle=`rgba(${heatRGB(heat).join(',')},${(0.05+0.95*a).toFixed(2)})`;x.fillRect(L+m*cw,top+h*rh,cw+0.6,rh-1)}
-  x.fillStyle=soft;x.textAlign='right';for(let h=0;h<12;h++)if(rh>=13||h%2===0)x.fillText(h+1,L-6,top+h*rh+rh/2);x.textAlign='left';
-  const cx=X(birthMs+(cur+0.5)*MONTH);x.strokeStyle=acc;x.lineWidth=3;x.beginPath();x.moveTo(cx,0);x.lineTo(cx,H);x.stroke();
+  [['dasha','Lit by the dasha'],['transit','Lit by transits']].forEach(([key,title],i)=>{
+    const y0=top+lab+i*(12*rh+gap+lab);
+    x.fillStyle=ink;x.textAlign='left';x.fillText(title,L,y0-lab/2);
+    for(let m=0;m<months;m++)for(let h=0;h<12;h++){const v=timeline[m][h][key];
+      x.fillStyle=`rgba(${heatRGB(v.heat).join(',')},${(0.05+0.95*v.a).toFixed(2)})`;x.fillRect(L+m*cw,y0+h*rh,cw+0.6,rh-1)}
+    x.fillStyle=soft;x.textAlign='right';for(let h=0;h<12;h++)if(rh>=13||h%2===0)x.fillText(h+1,L-6,y0+h*rh+rh/2);
+  });
+  x.textAlign='left';
+  const cx=X(midMonth(cur));x.strokeStyle=acc;x.lineWidth=3;x.beginPath();x.moveTo(cx,0);x.lineTo(cx,H);x.stroke();
 }
 const ro=new ResizeObserver(()=>drawStrip());ro.observe(strip);
 /* Date bubble: follows the finger or mouse on the strip, and the thumb on the slider */
-function labelFor(m){const ms=birthMs+(m+0.5)*MONTH,d=new Date(ms);let lords=[],lv=dasha.periods;
+function labelFor(m){const ms=midMonth(m),d=new Date(ms);let lords=[],lv=dasha.periods;
   while(lv&&lv.length&&lords.length<2){const p=lv.find(x=>ms>=x.start&&ms<x.end);if(!p)break;lords.push(NAME[p.lords[p.lords.length-1]]);lv=p.sub}
   return MON[d.getMonth()]+' '+d.getFullYear()+(lords.length?' · '+lords.join(' / '):'')}
-function bubble(el,x,y,m,box){el.textContent=labelFor(m);const w=el.offsetWidth/2,bw=box.clientWidth;el.style.left=clip(x,w,bw-w)+'px';el.style.top=y+'px';el.classList.add('on')}
+function bubble(el,x,y,m,box){if(!timeline)return;el.textContent=labelFor(m);const w=el.offsetWidth/2,bw=box.clientWidth;el.style.left=clip(x,w,bw-w)+'px';el.style.top=y+'px';el.classList.add('on')}
 const tip=$('tip'),tip2=$('tip2');let hideT=null;
-const monthAt=e=>{const r=strip.getBoundingClientRect(),L=26;return clip(Math.floor((e.clientX-r.left-L)/(r.width-L)*1200),0,1199)};
+const monthAt=e=>{const r=strip.getBoundingClientRect(),L=26;return clip(Math.floor((e.clientX-r.left-L)/(r.width-L)*months),0,months-1)};
 const tipAt=(e,m)=>{const r=strip.getBoundingClientRect();clearTimeout(hideT);bubble(tip,e.clientX-r.left,Math.max(e.clientY-r.top-24,0),m,strip)};
 let dragging=false;
 strip.addEventListener('pointerdown',e=>{dragging=true;strip.setPointerCapture(e.pointerId);const m=monthAt(e);tipAt(e,m);setMonth(m)});
@@ -386,13 +419,13 @@ const endDrag=e=>{dragging=false;clearTimeout(hideT);hideT=setTimeout(()=>tip.cl
 strip.addEventListener('pointerup',endDrag);strip.addEventListener('pointercancel',endDrag);
 strip.addEventListener('pointerleave',e=>{if(!dragging)tip.classList.remove('on')});
 const range=$('t');let hideR=null;
-const rangeTip=()=>{const m=+range.value,w=range.clientWidth,th=22;clearTimeout(hideR);bubble(tip2,th/2+(w-th)*m/1199,4,m,range)};
+const rangeTip=()=>{const m=+range.value,w=range.clientWidth,th=22;clearTimeout(hideR);bubble(tip2,th/2+(w-th)*m/(months-1),4,m,range)};
 range.addEventListener('pointerdown',rangeTip);range.addEventListener('input',rangeTip);
 ['pointerup','pointercancel','change','blur'].forEach(ev=>range.addEventListener(ev,()=>{clearTimeout(hideR);hideR=setTimeout(()=>tip2.classList.remove('on'),900)}));
-strip.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){setMonth(Math.min(cur+1,1199));e.preventDefault()}if(e.key==='ArrowLeft'){setMonth(Math.max(cur-1,0));e.preventDefault()}});
+strip.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){setMonth(Math.min(cur+1,months-1));e.preventDefault()}if(e.key==='ArrowLeft'){setMonth(Math.max(cur-1,0));e.preventDefault()}});
 
 /* ---------- Time controls ---------- */
-function setMonth(m){cur=m;const ms=birthMs+(m+0.5)*MONTH,d=new Date(ms);
+function setMonth(m){if(!timeline)return;cur=m;const ms=midMonth(m),d=new Date(ms);
   $('t').value=m;$('yr').value=d.getFullYear();$('mo').value=d.getMonth();$('nowlbl').textContent=MON[d.getMonth()]+' '+d.getFullYear();render()}
 function show(act){
   if(!sel){let best=0;act.houses.forEach((h,i)=>{if(h.dasha.a>act.houses[best].dasha.a)best=i});sel=best+1}
@@ -400,28 +433,197 @@ function show(act){
 }
 let last=null;
 function render(){
-  const ms=birthMs+(cur+0.5)*MONTH;
-  if(!remote){show(activation(natal,dasha,ms,true));return}
+  const ms=midMonth(cur);
   if(last){drawStrip()}
   const my=++token;clearTimeout(timer2);
   timer2=setTimeout(async()=>{
-    try{const a=await getJSON(remote+'/api/activation?'+birthQ()+'&at='+new Date(ms).toISOString());if(my===token)show(fromServer(a))}
+    try{const a=await getJSON(remote+'/api/activation?'+shown+'&at='+new Date(ms).toISOString());if(my===token)show({...a,running:a.running.map(fixP)})}
     catch(e){if(my===token)$('status').textContent='Activation request failed: '+e.message}
   },60);
 }
 $('mo').innerHTML=MON.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
 $('t').addEventListener('input',e=>{if(+e.target.value!==cur)setMonth(+e.target.value)});
-const jump=()=>{const b=new Date(birthMs),m=(+$('yr').value-b.getFullYear())*12+(+$('mo').value-b.getMonth());setMonth(clip(m,0,1199))};
+const jump=()=>{const b=new Date(birthMs),m=(+$('yr').value-b.getFullYear())*12+(+$('mo').value-b.getMonth());setMonth(clip(m,0,months-1))};
 $('yr').addEventListener('change',jump);$('mo').addEventListener('change',jump);
 $('prev').addEventListener('click',()=>setMonth(Math.max(cur-1,0)));
-$('next').addEventListener('click',()=>setMonth(Math.min(cur+1,1199)));
-$('today').addEventListener('click',()=>setMonth(clip(Math.floor((Date.now()-birthMs)/MONTH),0,1199)));
+$('next').addEventListener('click',()=>setMonth(Math.min(cur+1,months-1)));
+$('today').addEventListener('click',()=>setMonth(today()));
 let timer=null;
 $('play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='Play';return}
-  $('play').textContent='Pause';timer=setInterval(()=>{if(cur>=1199){clearInterval(timer);timer=null;$('play').textContent='Play';return}setMonth(cur+1)},300)});
-$('layer').addEventListener('change',drawStrip);
-$('birth').addEventListener('submit',e=>{e.preventDefault();sel=null;load()});
-load();
+  $('play').textContent='Pause';timer=setInterval(()=>{if(cur>=months-1){clearInterval(timer);timer=null;$('play').textContent='Play';return}setMonth(cur+1)},300)});
+$('birth').addEventListener('submit',e=>{e.preventDefault();sel=null;if(inFamily()){keep();readFamily()}load()});
+
+/* ---------- Saved charts: GET, POST and DELETE /api/people on the heat server ---------- */
+let people=[],peopleFrom=null,armed=null,armT=null;
+const LAST='guravenamah.last';
+const remember=n=>{try{n?localStorage.setItem(LAST,n):localStorage.removeItem(LAST)}catch(e){}};
+const recall=()=>{try{return localStorage.getItem(LAST)}catch(e){return null}};
+const pmsg=t=>$('pmsg').textContent=t;
+const same=(a,b)=>a.toLowerCase()===b.toLowerCase();
+const peopleReq=(method,body,qs)=>savedReq('/api/people',method,body,qs), famReq=(method,body,qs)=>savedReq('/api/families',method,body,qs);
+async function savedReq(path,method,body,qs=''){
+  const h=method==='GET'?{}:{'X-GuraveNamah':'1'};if(body)h['Content-Type']='application/x-www-form-urlencoded';
+  const r=await fetch(remote+path+qs,{method,headers:h,body,cache:'no-store'});
+  const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
+function storeUI(on){$('saved').hidden=!on;document.querySelectorAll('.store').forEach(el=>el.hidden=!on);if(!on)pmsg('')}
+function fillSaved(){const n=$('nm').value.trim();
+  $('saved').innerHTML=`<option value="">${people.length?'Saved charts':'No saved charts yet'}</option>`+
+    people.map(p=>`<option value="${esc(p.name)}"${same(p.name,n)?' selected':''}>${esc(p.name)}</option>`).join('')}
+async function refreshPeople(){
+  if(!remote){storeUI(false);drawMembers();return}
+  try{people=(await peopleReq('GET')).people;peopleFrom=remote;families=(await famReq('GET')).families;fillSaved();storeUI(true)}
+  catch(e){people=[];families=[];peopleFrom=null;storeUI(false)}
+  fillFams();drawMembers();
+}
+function fill(p){$('nm').value=p.name;$('bd').value=p.date;$('bt').value=p.time;$('tz').value=p.tz;$('lat').value=p.lat;$('lon').value=p.lon}
+$('saved').addEventListener('change',e=>{const p=people.find(x=>x.name===e.target.value);if(!p)return;
+  fill(p);remember(p.name);pmsg('');sel=null;load()});
+$('save').addEventListener('click',async()=>{
+  const name=$('nm').value.trim();if(!name){pmsg('Type a name to save this chart.');$('nm').focus();return}
+  const body=birthQ();body.set('name',name);
+  try{const existed=people.some(p=>same(p.name,name));const p=await peopleReq('POST',body);
+    $('nm').value=p.name;if(inFamily())hold(p);else remember(p.name);await refreshPeople();pmsg((existed?'Updated ':'Saved ')+'“'+p.name+'”.');sel=null;if(inFamily())readFamily();load()}
+  catch(e){pmsg('Not saved: '+e.message)}
+});
+const disarm=()=>{armed=null;clearTimeout(armT);$('del').textContent='Delete'};
+$('del').addEventListener('click',async()=>{
+  const name=$('nm').value.trim(),p=people.find(x=>same(x.name,name));
+  if(!p){disarm();pmsg(name?'No saved chart is called “'+name+'”.':'Choose a saved chart to delete it.');return}
+  if(armed!==p.name){armed=p.name;$('del').textContent='Tap again to delete “'+p.name+'”';clearTimeout(armT);armT=setTimeout(disarm,4000);return}
+  disarm();
+  try{await peopleReq('DELETE',null,'?name='+encodeURIComponent(p.name));if(recall()===p.name)remember(null);
+    $('nm').value='';if(inFamily())keep();await refreshPeople();pmsg('Deleted “'+p.name+'”.')}
+  catch(e){pmsg('Not deleted: '+e.message)}
+});
+
+/* ---------- Family: husband, wife and children. A member is a saved chart or birth details typed below ---------- */
+const MODE='guravenamah.mode', LASTF='guravenamah.family';
+const note=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}, noted=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const inFamily=()=>document.body.dataset.mode==='family';
+const FIELDS=['name','date','time','tz','lat','lon'], BLANK={name:'',date:'',time:'',tz:'Asia/Kolkata',lat:'',lon:''};
+const typed=()=>({name:$('nm').value.trim(),date:$('bd').value,time:$('bt').value,tz:$('tz').value.trim(),lat:$('lat').value.trim(),lon:$('lon').value.trim()});
+const clock=t=>t.replace(/^(\d\d:\d\d):00$/,'$1');
+const sameBirth=(a,b)=>clock(a.time)===clock(b.time)&&['date','tz','lat','lon'].every(k=>a[k]===b[k]);
+const newFamily=()=>({name:'',members:[{role:'husband'},{role:'wife'}]});   // member: role, birth, janma, error
+let families=[], fam=newFamily(), pick=0, solo=null, famTok=0, farmed=null, farmT=null, couple=null, taras=null;
+const fmsg=t=>$('fmsg').textContent=t;
+const title=m=>{const kids=fam.members.filter(x=>x.role==='child');return m.role==='child'?'Child '+(kids.indexOf(m)+1):m.role[0].toUpperCase()+m.role.slice(1)};
+
+const whom=m=>(m.role==='child'?'':'the ')+title(m).toLowerCase();   // "the wife", "child 2"
+
+/* The selected member takes what is typed in the birth form */
+function hold(b){const m=fam.members[pick];fmsg('');if(!m.birth||!sameBirth(m.birth,b)){m.janma=null;m.error=null}m.birth=b}
+function keep(){const b=typed();if(['name','date','time','lat','lon'].some(k=>b[k])&&!(b.name===(fam.members[pick].birth||{}).name&&sameBirth(b,fam.members[pick].birth)))hold(b)}
+
+function drawMembers(){
+  const was=document.activeElement&&document.activeElement.dataset.f;
+  $('members').innerHTML=fam.members.map((m,i)=>{
+    const t=title(m), b=m.birth, on=i===pick, linked=b&&people.some(p=>p.name===b.name&&sameBirth(p,b));
+    const first=!b?(people.length?'Choose a saved chart':'No saved charts yet'):linked?'':(b.name||'No name')+' (not saved)';
+    const says=m.error?`<p class="bad">${esc(m.error)}</p>`:m.janma?`<p><b>${NAK[m.janma.nakshatra]}</b>janma nakshatra, ${NADI[m.janma.nadi]} nadi</p>`:`<p class="note">${b?'Reading the chart...':'Choose a saved chart, or enter birth details.'}</p>`;
+    return`<div class="member${on?' on':''}"><h3>${t}${m.role==='child'?`<button type="button" data-drop="${i}" data-f="drop${i}" aria-label="Remove ${t.toLowerCase()}">Remove</button>`:''}</h3>`+
+      `<select data-pick="${i}" data-f="pick${i}" aria-label="${t}: saved chart"${people.length?'':' disabled'}>${linked?'':`<option value="">${esc(first)}</option>`}${people.map(p=>`<option value="${esc(p.name)}"${linked&&p.name===b.name?' selected':''}>${esc(p.name)}</option>`).join('')}</select>${says}`+
+      `<button type="button" data-view="${i}" data-f="view${i}" aria-pressed="${on}">${b?(on?'Chart shown below':'Show chart'):'Enter birth details'}</button></div>`}).join('')+
+    '<button type="button" class="addchild" data-add="1" data-f="add">+ Add child</button>';
+  if(was){const el=document.querySelector(`[data-f="${was}"]`);if(el)el.focus()}
+  $('bh').textContent='Birth details'+(inFamily()?': '+title(fam.members[pick]).toLowerCase():'');
+  drawCouple();drawTaras();
+}
+function drawCouple(){
+  const kids=fam.members.some(m=>m.role==='child')?'<p class="note">What the couple\'s nadi means for the children is not worked out yet. Their taras are below.</p>':'';
+  let say='<p>Add a husband and a wife to compare their nadis.</p>';
+  const wrong=fam.members.slice(0,2).filter(m=>m.error);
+  if(wrong.length)say=`<p>Correct the birth details of ${wrong.map(whom).join(' and ')} to compare their nadis.</p>`;
+  else if(couple&&couple.error)say=`<p>${esc(couple.error)}</p>`;
+  else if(couple&&couple.balanced)say=`<p><span class="tag" style="background:var(--cool)">balanced</span> Husband and wife are in different nadis: ${NADI[couple.husband.nadi]} and ${NADI[couple.wife.nadi]}.</p>`;
+  else if(couple)say=`<p><span class="tag" style="background:var(--hot)">imbalance</span> Both are in ${NADI[couple.husband.nadi]} nadi: ${DOM[couple.dominance]}.</p><ul>${couple.effects.map(e=>`<li>${EFFECT[e]}</li>`).join('')}</ul>`;
+  $('couple').innerHTML=`<h2>Husband and wife</h2>${say}${couple&&couple.source?`<p class="note">${cite(couple.source)}</p>`:''}${kids}`;
+}
+const cite=s=>`Source: ${esc(s.text)}.${s.note?' '+esc(s.note):''}`;
+/* Everyone to everyone. taras.who holds the members in the order the service numbers them. */
+function drawTaras(){
+  const relative=(from,to)=>from.role==='child'&&to.role!=='child'?(to.role==='husband'?'Father':'Mother'):title(to);
+  let say='<p>Add at least two members to read what each is to the others.</p>';
+  if(taras&&taras.error)say=`<p>${esc(taras.error)}</p>`;
+  else if(taras)say='<div class="relgrid">'+taras.who.map((m,i)=>`<section class="rel"><h3>For ${esc(m.role==='child'?title(m).toLowerCase():'the '+m.role)}${m.birth.name?', '+esc(m.birth.name):''}</h3><ul>`+
+    taras.relations.filter(r=>r.from===i).map(r=>`<li><b>${esc(relative(m,taras.who[r.to]))}</b><span><span class="tag ${r.tone}">${TARA[r.tara]}</span> ${MANNER[r.manner]}<small>${r.childEffect?CHILD[r.childEffect]:MEANS[r.tara]}</small></span></li>`).join('')+'</ul></section>').join('')+`</div><p class="note">${taras.relations.length} readings. ${cite(taras.source)}</p>`;
+  $('taras').innerHTML='<h2>What each is to the others, by tara</h2>'+say;
+}
+const asQuery=(b,pre='')=>FIELDS.slice(1).map(k=>pre+k+'='+encodeURIComponent(b[k])).join('&');
+async function readFamily(){
+  const my=++famTok, members=fam.members.slice(), [h,w]=members;
+  couple=taras=null;drawMembers();
+  await connect();if(my!==famTok)return;
+  if(!remote){members.forEach(m=>{if(m.birth&&!m.janma)m.error='Not connected to the heat service.'});drawMembers();return}
+  await Promise.all(members.filter(m=>m.birth&&!m.janma).map(async m=>{const b=m.birth;
+    try{const n=await getJSON(remote+'/api/natal?'+asQuery(b));if(m.birth===b){m.janma=n.janma;m.error=null}}catch(e){if(m.birth===b)m.error=e.message}}));
+  if(my!==famTok)return;
+  if(h.janma&&w.janma)try{const c=await getJSON(remote+'/api/match/nadi?'+asQuery(h.birth,'husband.')+'&'+asQuery(w.birth,'wife.'));if(my!==famTok)return;couple=c}
+    catch(e){if(my!==famTok)return;couple={error:'The couple could not be compared: '+e.message}}
+  const who=members.filter(m=>m.janma);let k=0;
+  if(who.length>1)try{const t=await getJSON(remote+'/api/match/taras?'+who.map(m=>asQuery(m.birth,(m.role==='child'?'child.'+(++k):m.role)+'.')).join('&'));if(my!==famTok)return;taras={...t,who}}
+    catch(e){if(my!==famTok)return;taras={error:'The family could not be compared: '+e.message}}
+  drawMembers();
+}
+/* Put a member's birth in the form below and show their chart */
+function view(i){pick=i;sel=null;pmsg('');disarm();const m=fam.members[i];fill(m.birth||BLANK);drawMembers();
+  if(m.birth)load();else{loads++;noChart('No chart yet for '+whom(m)+'.','Enter birth details and press Load chart, or choose a saved chart above.')}}
+function openFamily(f){
+  const find=n=>people.find(p=>same(p.name,n)), member=(role,n)=>{const p=n&&find(n);return{role,birth:p?{...p}:null,error:n&&!p?'“'+n+'” is no longer a saved chart.':null}};
+  fam=f?{name:f.name,members:[member('husband',f.husband),member('wife',f.wife),...f.children.map(c=>member('child',c))]}:newFamily();
+  $('fn').value=fam.name;note(LASTF,fam.name);fdisarm();fmsg('');fillFams();
+  view(Math.max(0,fam.members.findIndex(m=>m.birth)));readFamily();
+}
+function fillFams(){$('fams').innerHTML=`<option value="">${families.length?'New family':'No saved families yet'}</option>`+
+  families.map(f=>`<option value="${esc(f.name)}"${same(f.name,fam.name)?' selected':''}>${esc(f.name)}</option>`).join('')}
+function setMode(family){
+  if(family===inFamily())return;
+  if(family)solo=typed();else keep();
+  document.body.dataset.mode=family?'family':'solo';note(MODE,family?'family':null);
+  $('mFam').setAttribute('aria-pressed',family);$('mSolo').setAttribute('aria-pressed',!family);
+  if(family){view(pick);readFamily()}else{$('bh').textContent='Birth details';pmsg('');disarm();sel=null;if(solo)fill(solo);fillSaved();load()}
+}
+$('mSolo').addEventListener('click',()=>setMode(false));$('mFam').addEventListener('click',()=>setMode(true));
+$('fams').addEventListener('change',e=>openFamily(families.find(f=>f.name===e.target.value)));
+$('members').addEventListener('change',e=>{const i=e.target.dataset.pick,p=people.find(x=>x.name===e.target.value);if(i===undefined||!p)return;
+  if(+i!==pick)keep();pick=+i;hold({...p});fmsg('');view(pick);readFamily()});
+$('members').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.view!==undefined){keep();view(+d.view);readFamily();if(!fam.members[pick].birth)$($('nm').closest('label').hidden?'bd':'nm').focus()}
+  if(d.add){keep();fmsg('');fam.members.push({role:'child'});view(fam.members.length-1);readFamily();document.querySelector(`[data-f="pick${pick}"]`).focus()}
+  if(d.drop!==undefined){keep();fmsg('');const i=+d.drop,was=pick;fam.members.splice(i,1);if(i===was)view(0);else{pick=was>i?was-1:was}readFamily()}});
+const fdisarm=()=>{farmed=null;clearTimeout(farmT);$('fdel').textContent='Delete family'};
+$('fsave').addEventListener('click',async()=>{
+  const name=$('fn').value.trim();if(!name){fmsg('Type a name to save this family.');$('fn').focus();return}
+  keep();const body=new URLSearchParams({name});let k=0;
+  try{
+    for(const m of fam.members){
+      if(!m.birth)continue;
+      const p=people.find(x=>same(x.name,m.birth.name));
+      if(!m.birth.name){view(fam.members.indexOf(m));fmsg('Give '+whom(m)+' a name under Birth details, so their chart can be saved.');return}
+      if(p&&!sameBirth(p,m.birth)){view(fam.members.indexOf(m));fmsg('“'+p.name+'” is already saved with other birth details. Press Save under Birth details to replace them, or change the name.');return}
+      if(!p){const b=new URLSearchParams(asQuery(m.birth));b.set('name',m.birth.name);const saved=await peopleReq('POST',b);people.push(saved);m.birth=saved}
+      body.set(m.role==='child'?'child.'+(++k):m.role,(p||m.birth).name);
+    }
+    const existed=families.some(f=>same(f.name,name)),f=await famReq('POST',body);
+    fam.name=f.name;$('fn').value=f.name;note(LASTF,f.name);await refreshPeople();readFamily();fmsg((existed?'Updated ':'Saved ')+'the family “'+f.name+'”.')}
+  catch(e){await refreshPeople();fmsg('Not saved: '+e.message)}
+});
+$('fdel').addEventListener('click',async()=>{
+  const f=families.find(x=>same(x.name,$('fn').value.trim()));
+  if(!f){fdisarm();fmsg('Choose a saved family to delete it.');return}
+  if(farmed!==f.name){farmed=f.name;$('fdel').textContent='Tap again to delete “'+f.name+'”';clearTimeout(farmT);farmT=setTimeout(fdisarm,4000);return}
+  fdisarm();
+  try{await famReq('DELETE',null,'?name='+encodeURIComponent(f.name));await refreshPeople();openFamily(null);fmsg('Deleted the family “'+f.name+'”. The members\' charts are still saved.')}
+  catch(e){fmsg('Not deleted: '+e.message)}
+});
+
+/* Start: open on the last saved chart, or the last family, that was loaded on this device */
+(async()=>{
+  await connect();
+  if(remote){await refreshPeople();const p=people.find(x=>x.name===recall());if(p)fill(p)}
+  if(noted(MODE)==='family'){const f=families.find(x=>x.name===noted(LASTF));setMode(true);if(f)openFamily(f)}
+  else load();
+})();
 }
 </script>
 </body>

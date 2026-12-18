@@ -5,6 +5,7 @@ Tools for Parashari (BPHS) chart work.
 | Folder | What it is |
 |---|---|
 | [`ephemeris-service/`](ephemeris-service/) | Sidereal position service: the unmodified Astrodienst Swiss Ephemeris C library behind a small Java REST API |
+| [`jyotish-reference/`](jyotish-reference/) | The planets, signs and nakshatras, with their names, lords, nadis, tattvas and taras: the one reference the other modules use |
 | [`jyotish-core/`](jyotish-core/) | Parashari domain model: beans, BPHS rule tables, calculator interfaces and implementations |
 | [`jyotish-web/`](jyotish-web/) | Dasha and transit heat viewer: a North Indian chart page over REST endpoints for natal details, Vimshottari periods, house activation and a lifetime timeline |
 | [`docs/architecture.md`](docs/architecture.md) | Package structure and class diagrams |
@@ -35,6 +36,9 @@ Then open `http://<machine>:8080/` in a browser (on an iPad, use the machine's I
 | `--skip-tests` | java mode: build without the test suite |
 | `--status` | show what is running |
 | `--stop` | stop it |
+
+Birth details saved by name in the viewer are kept in `~/.guravenamah/people.tsv` on the machine running it (outside the
+repository, kept across redeploys). Anyone on the same network who can open the viewer can also read that list.
 
 Run `./deploy.sh` again after `git pull` to redeploy. The endpoints are listed in [`jyotish-web/README.md`](jyotish-web/README.md).
 

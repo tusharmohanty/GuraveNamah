@@ -12,6 +12,8 @@
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <native.dir>${project.basedir}/../ephemeris-service/build/native</native.dir>
+        <!-- JNI library built by native/build.sh: .so on Linux, .dylib on macOS (profile below) -->
+        <native.lib>libswejni.so</native.lib>
     </properties>
 
     <dependencies>
@@ -39,7 +41,7 @@
                 <version>3.5.2</version>
                 <configuration>
                     <systemPropertyVariables>
-                        <swe.lib>${native.dir}/libswejni.so</swe.lib>
+                        <swe.lib>${native.dir}/${native.lib}</swe.lib>
                         <swe.ephe>${native.dir}/ephe</swe.ephe>
                     </systemPropertyVariables>
                 </configuration>
@@ -74,4 +76,16 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>macos</id>
+            <activation>
+                <os><family>mac</family></os>
+            </activation>
+            <properties>
+                <native.lib>libswejni.dylib</native.lib>
+            </properties>
+        </profile>
+    </profiles>
 </project>

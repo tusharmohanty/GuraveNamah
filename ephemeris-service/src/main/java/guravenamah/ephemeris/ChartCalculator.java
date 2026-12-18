@@ -1,5 +1,7 @@
 package guravenamah.ephemeris;
 
+import guravenamah.jyotish.model.Graha;
+
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -16,9 +18,14 @@ public final class ChartCalculator {
     public static final LocalDate MIN_DATE = LocalDate.of(1800, 1, 1);
     public static final LocalDate MAX_DATE = LocalDate.of(2399, 12, 31);
 
-    private static final String[] NAMES = {"Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"};
-    private static final int[] IDS = {SwissEph.SUN, SwissEph.MOON, SwissEph.MARS, SwissEph.MERCURY,
-            SwissEph.JUPITER, SwissEph.VENUS, SwissEph.SATURN};
+    /** The Swiss Ephemeris body for Sun to Saturn. The nodes depend on the request (mean or true). */
+    public static int swissId(Graha g) {
+        return switch (g) {
+            case SUN -> SwissEph.SUN; case MOON -> SwissEph.MOON; case MARS -> SwissEph.MARS;
+            case MERCURY -> SwissEph.MERCURY; case JUPITER -> SwissEph.JUPITER; case VENUS -> SwissEph.VENUS;
+            case SATURN -> SwissEph.SATURN; case RAHU, KETU -> throw new IllegalArgumentException(g.name());
+        };
+    }
 
     public Chart compute(ChartRequest req) {
         LocalDateTime local = LocalDateTime.of(req.date(), req.time());
@@ -35,12 +42,10 @@ public final class ChartCalculator {
         double aya = SwissEph.ayanamsaUt(jd, SwissEph.FLG_SWIEPH, sid);
 
         List<Chart.Body> planets = new ArrayList<>();
-        for (int i = 0; i < IDS.length; i++) {
-            planets.add(body(NAMES[i], jd, IDS[i], flags, sid));
-        }
-        Chart.Body rahu = body("Rahu", jd, req.trueNode() ? SwissEph.TRUE_NODE : SwissEph.MEAN_NODE, flags, sid);
+        for (Graha g : Graha.SEVEN) planets.add(body(g, jd, swissId(g), flags, sid));
+        Chart.Body rahu = body(Graha.RAHU, jd, req.trueNode() ? SwissEph.TRUE_NODE : SwissEph.MEAN_NODE, flags, sid);
         planets.add(rahu);
-        planets.add(new Chart.Body("Ketu", Zodiac.norm(rahu.longitude() + 180), Zodiac.norm(rahu.tropicalLongitude() + 180),
+        planets.add(new Chart.Body(Graha.KETU, Zodiac.norm(rahu.longitude() + 180), Zodiac.norm(rahu.tropicalLongitude() + 180),
                 -rahu.latitude(), rahu.speed(), rahu.distanceAu()));
 
         double[] h = SwissEph.houses(jd, SwissEph.FLG_SIDEREAL, sid, req.latitude(), req.longitude(), req.houseSystem());
@@ -48,21 +53,21 @@ public final class ChartCalculator {
         double asc = h[13];
         double[] cusps = new double[12];
         System.arraycopy(h, 1, cusps, 0, 12);
-        Chart.Body lagna = new Chart.Body("Lagna", asc, tropH[13], 0, 0, 0);
+        Chart.Body lagna = new Chart.Body(null, asc, tropH[13], 0, 0, 0);
 
         String utcText = utc.atOffset(ZoneOffset.UTC).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
         return new Chart(req, utcText, formatOffset(offset), jd, SwissEph.version(), aya, lagna, planets,
                 req.houseSystem(), cusps, h[14]);
     }
 
-    private static Chart.Body body(String name, double jd, int ipl, int flags, int sid) {
+    private static Chart.Body body(Graha g, double jd, int ipl, int flags, int sid) {
         double[] x = SwissEph.calcUt(jd, ipl, flags, sid);
         if (((int) x[6] & SwissEph.FLG_SWIEPH) == 0) {
-            throw new SwissEphException("Swiss Ephemeris data file not used for " + name
+            throw new SwissEphException("Swiss Ephemeris data file not used for " + g.western()
                     + " (fell back to another ephemeris); check the ephemeris path");
         }
         double[] t = SwissEph.calcUt(jd, ipl, SwissEph.FLG_SWIEPH, sid);
-        return new Chart.Body(name, x[0], t[0], x[1], x[3], x[2]);
+        return new Chart.Body(g, x[0], t[0], x[1], x[3], x[2]);
     }
 
     /**

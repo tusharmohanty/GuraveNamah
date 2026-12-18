@@ -27,7 +27,7 @@ public final class DignityRules {
     }
 
     public static Exaltation exaltation(Graha g, Conventions c) {
-        boolean taurus = c.nodeExaltation() == Conventions.NodeExaltation.TAURUS_SCORPIO;
+        boolean classical = c.nodeExaltation() == Conventions.NodeExaltation.TAURUS_SCORPIO;
         return switch (g) {
             case SUN -> new Exaltation(Rashi.ARIES, 10);
             case MOON -> new Exaltation(Rashi.TAURUS, 3);
@@ -36,12 +36,25 @@ public final class DignityRules {
             case JUPITER -> new Exaltation(Rashi.CANCER, 5);
             case VENUS -> new Exaltation(Rashi.PISCES, 27);
             case SATURN -> new Exaltation(Rashi.LIBRA, 20);
-            case RAHU -> new Exaltation(taurus ? Rashi.TAURUS : Rashi.GEMINI, Double.NaN);
-            case KETU -> new Exaltation(taurus ? Rashi.SCORPIO : Rashi.SAGITTARIUS, Double.NaN);
+            case RAHU -> new Exaltation(classical ? Rashi.TAURUS : Rashi.GEMINI, Double.NaN);
+            case KETU -> new Exaltation(Rashi.SCORPIO, Double.NaN);              // both conventions
         };
     }
 
-    /** Null for Rahu and Ketu (disputed; rulebook gives none). */
+    /**
+     * Moolatrikona under the given conventions. Under {@link Conventions.NodeExaltation#GEMINI_SCORPIO} Rahu's is
+     * Virgo and Ketu's Pisces, each the whole sign (Rath; confirmed/node-dignities.md); the classical convention
+     * gives the nodes none.
+     */
+    public static Moolatrikona moolatrikona(Graha g, Conventions c) {
+        if (c.nodeExaltation() == Conventions.NodeExaltation.GEMINI_SCORPIO) {
+            if (g == Graha.RAHU) return new Moolatrikona(Rashi.VIRGO, 0, 30);
+            if (g == Graha.KETU) return new Moolatrikona(Rashi.PISCES, 0, 30);
+        }
+        return moolatrikona(g);
+    }
+
+    /** The seven grahas' moolatrikona (BPHS ch. 3); null for Rahu and Ketu, whose depends on the conventions. */
     public static Moolatrikona moolatrikona(Graha g) {
         return switch (g) {
             case SUN -> new Moolatrikona(Rashi.LEO, 0, 20);

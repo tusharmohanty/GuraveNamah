@@ -17,6 +17,7 @@ import guravenamah.jyotish.model.Varga;
 import guravenamah.jyotish.model.Yogas;
 import guravenamah.jyotish.rules.DignityRules;
 import guravenamah.jyotish.rules.FunctionalNatureRules;
+import guravenamah.jyotish.rules.KarakaRules;
 import guravenamah.jyotish.rules.ShadbalaRules;
 
 import java.util.ArrayList;
@@ -33,9 +34,6 @@ public final class FiveLayerScorer implements ChartScorer {
     static final Map<Varga, Double> EXTRA_VARGAS = new EnumMap<>(Map.of(
             Varga.D4, 0.5, Varga.D10, 0.5, Varga.D16, 2.0, Varga.D20, 0.5, Varga.D24, 0.5, Varga.D27, 0.5,
             Varga.D40, 0.5, Varga.D45, 0.5, Varga.D60, 4.0));
-    /** House karakas, BPHS 32.34 (rulebook houses table), index = house - 1. */
-    static final Graha[] HOUSE_KARAKA = {Graha.SUN, Graha.JUPITER, Graha.MARS, Graha.MOON, Graha.JUPITER, Graha.MARS,
-            Graha.VENUS, Graha.SATURN, Graha.JUPITER, Graha.MERCURY, Graha.JUPITER, Graha.SATURN};
 
     /**
      * Vargottama lifts positional strength by this much, capped at 1 [Invented]. The D9 relationship is already in
@@ -169,11 +167,11 @@ public final class FiveLayerScorer implements ChartScorer {
         };
     }
 
-    /** f: the BPHS ch. 34 per-lagna verdict where stated, else the general rules (model doc layer 4). */
+    /** f: the confirmed or BPHS ch. 34 per-lagna verdict where there is one, else the general rules (model doc layer 4). */
     public double functional(Chart chart, Graha g) {
         if (g.isNode()) return 0;
         Lordship l = p.lordship().lordship(chart, g);
-        var stated = FunctionalNatureRules.stated(chart.lagnaRashi(), g);
+        var stated = FunctionalNatureRules.verdict(chart.lagnaRashi(), g);
         if (stated != null) {
             return switch (stated) {
                 case BENEFIC -> l.has(Lordship.Role.YOGAKARAKA) ? 1 : 0.75;
@@ -246,7 +244,7 @@ public final class FiveLayerScorer implements ChartScorer {
         double v = clip((av.sav(chart.bhava(hse).rashi()) - 28) / 12.0);
         Afflictions.Kartari kar = p.afflictions().kartariOnHouse(chart, hse);
         double t = kar.shubha() && !kar.papa() ? 1 : kar.papa() && !kar.shubha() ? -1 : 0;
-        double c = clip(2 * ps.get(HOUSE_KARAKA[hse - 1]).e() - 1);   // E can reach 1.25
+        double c = clip(2 * ps.get(KarakaRules.ofHouse(hse)).e() - 1);   // E can reach 1.25
         double hs = 0.35 * l + 0.25 * q + 0.2 * v + 0.1 * t + 0.1 * c;
         return new HouseScore(hse, lord, l, q, v, t, c, hs, ps.get(lord).e());
     }

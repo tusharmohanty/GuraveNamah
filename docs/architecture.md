@@ -1,13 +1,24 @@
 # Java architecture
 
-Two Maven modules. The root `pom.xml` builds both (run `ephemeris-service/native/build.sh` first).
+The root `pom.xml` builds every module (run `ephemeris-service/native/build.sh` first).
 
 | Module | Role |
 |---|---|
+| `jyotish-reference` | The one reference for `Graha`, `Rashi`, `Nakshatra` and `Pada`: names, lords, nadis, tattvas, pada aims, vargottama and Pushkara padas, the gandanta zones, the navatara count, and the 28 stars with Abhijit for the special nakshatras. Depends on nothing |
 | `ephemeris-service` | Engine: the Swiss Ephemeris through JNI, raw sidereal positions, and the `/chart` REST endpoint |
 | `jyotish-core` | Parashari domain: beans, BPHS rule tables, calculator interfaces and their implementations |
+| `jyotish-web` | Presentation only: the heat viewer page and its REST endpoints |
 
-`jyotish-core` depends on `ephemeris-service` in one place only, `SwissEphChartBuilder`. Everything else works
+## Layers
+
+No business logic in the web layer. `jyotish-web` asks `activation.ChartReader` for finished answers and formats them;
+it applies no rule, weight or threshold, in Java or in the page's JavaScript. If the page needs to show something new,
+jyotish-core works it out and the REST answer carries it. `PresentationOnlyTest` in `jyotish-web` checks this.
+
+Planets, signs and nakshatras are always these constants. Written names are only for input (`Graha.find`,
+`Nakshatra.find`) and display. The module uses the package `guravenamah.jyotish.model`, shared with `jyotish-core`.
+
+`jyotish-core` uses the engine only in `SwissEphChartBuilder` and `SwissEphSkyCalculator`. Everything else works
 on `Chart` objects, so rules can be tested on hand-made charts without the native library.
 
 ## Packages
@@ -17,8 +28,8 @@ flowchart TB
   subgraph core["jyotish-core: guravenamah.jyotish"]
     P["Parashari<br/><i>wires calculators for a set of Conventions</i>"]
     subgraph model["model: beans (immutable)"]
-      M1["Graha, Rashi, Nakshatra, Varga<br/><i>enums</i>"]
-      M2["Longitude, BirthData, GrahaPosition,<br/>Bhava, Chart, VargaChart"]
+      M1["Varga<br/><i>enum</i>"]
+      M2["BirthData, GrahaPosition,<br/>Bhava, Chart, VargaChart"]
       M3["Aspect, Dignity, Relationship, Lordship,<br/>NeechaBhanga, Afflictions"]
       M4["Conventions<br/><i>open BPHS choices, fixed per project</i>"]
     end
@@ -33,6 +44,10 @@ flowchart TB
       I2["ParashariAspectCalculator · ParashariRelationshipCalculator<br/>ParashariDignityCalculator · ParashariLordshipCalculator<br/>ParashariVargaCalculator · ParashariNaturalNatureCalculator<br/>ParashariNeechaBhangaCalculator · ParashariAfflictionCalculator"]
     end
   end
+  subgraph ref["jyotish-reference: guravenamah.jyotish.model"]
+    F1["Graha, Rashi, Nakshatra, Nadi, Tattva, Tara, Purushartha, Gandanta<br/><i>enums</i>"]
+    F2["Longitude, Pada"]
+  end
   subgraph eph["ephemeris-service: guravenamah.ephemeris"]
     E1["ChartCalculator · SwissEph (JNI) · ChartServer (REST)"]
   end
@@ -44,6 +59,8 @@ flowchart TB
   calc --> model
   rules --> model
   I1 --> E1
+  model --> ref
+  eph --> ref
 ```
 
 Rules of thumb:
@@ -83,6 +100,22 @@ classDiagram
     degreeInSign() double
     nakshatra() Nakshatra
     pada() int
+    nakshatraPada() Pada
+    gandanta() Optional~Gandanta~
+  }
+  class Nakshatra {
+    Graha lord
+    Nadi nadi
+    padas() List~Pada~
+  }
+  class Pada {
+    Nakshatra nakshatra
+    int number
+    aim() Purushartha
+    navamsa() Rashi
+    numberInSign() int
+    vargottama() boolean
+    pushkara() boolean
   }
   class Bhava {
     int number
@@ -106,6 +139,8 @@ classDiagram
   Chart "1" --> "9" GrahaPosition
   Chart "1" --> "12" Bhava
   GrahaPosition --> Longitude
+  Longitude ..> Pada
+  Nakshatra "1" --> "4" Pada
   Chart --> Longitude : lagna
 
   class ChartBuilder { <<interface>> build(BirthData) Chart }
@@ -137,9 +172,12 @@ classDiagram
 | Shadbala: sthana (uccha, saptavargaja, ojayugma, kendradi, drekkana), dig, kala (nathonnata, paksha, tribhaga, abda, masa, vara, hora, ayana, yuddha), chesta, naisargika, drik; ratio to the required minimum | `ParashariShadbalaCalculator` | BPHS ch. 27 with Santhanam's notes; sphuta drishti from ch. 26 (`SphutaDrishtiRules`) |
 | Ashtakavarga: BAV for the seven grahas, SAV, trikona and ekadhipatya shodhana, rasi/graha/shodhya pinda | `ParashariAshtakavargaCalculator` | BPHS ch. 66–69 (rulebook "Ashtakavarga"); both-empty-unequal pair takes the smaller [VARIANT] |
 | Chara karakas (blended: 8 candidates with Rahu reversed, 8 BPHS roles, tie merges Matru and Putra, fixed-karaka fallback) and karakamsa | `BlendedCharaKarakaCalculator` | BPHS ch. 32–33, Jaimini 1.1.11–19; the blend is Tushar's convention |
-| Vimshottari dasha: balance at birth, mahadashas, antardashas, pratyantardashas, running period at any date | `ParashariVimshottariCalculator` | BPHS ch. 46 vv. 12–16; dasha year = 365.25 days [VARIANT] |
+| Vimshottari dasha: balance at birth, mahadashas, antardashas, pratyantardashas, running period at any date | `ParashariVimshottariCalculator` | BPHS ch. 46 vv. 12–16; the year is the Sun's return (`SolarYear`), confirmed/dasha-year.md [VARIANT] |
 | Pancha Mahapurusha yogas (Ruchaka, Bhadra, Hamsa, Malavya, Sasa: own or exaltation sign in a kendra from the lagna; kendra from the Moon reported as a variant), vargottama grahas and lagna | `ParashariYogaCalculator` → `Yogas` | BPHS 75.1–2; Moon variant from Santhanam's note [VARIANT] |
 | Transits (gochara): each graha's house from the natal lagna and Moon, its own BAV bindus and the SAV of the sign, natal grahas it is over (same sign, within 3°); sign ingresses and retrograde/direct stations between two instants, timed to a minute | `ParashariTransitCalculator` | Same ephemeris and conventions as the natal chart; the 3° orb is [Invented] |
+| A couple compared by nadi: balanced, or who dominates and the effect on them when both janma nakshatras share a nadi | `matching.NadiMatch` | Rath, *Brihat Nakshatra*; confirmed/nadi-dosha.md |
+| The special nakshatras, counted from the lagna's and the Moon's, with their lords, occupants and significators | `special.SpecialReading` | Rath, *Brihat Nakshatra*; confirmed/special-nakshatras.md |
+| The lagna's and each graha's pada, whether it is vargottama or a Pushkara navamsa, and the gandanta it is in | `pada.PadaReading` | Patel, *Navamsa in Astrology* (both); BPHS ch. 92 (Santhanam), with Rath's ghatika; confirmed/nakshatras.md, confirmed/gandanta.md |
 | Planet Strength Model, five layers: Nn, Ps, K; c, Sc, E; kt, φ, I; f, h, O, R per planet, and L, Q, V, T, C, Hs and house strength per house. Q averages occupants and full aspects only; a yogakaraka always counts as a benefic there and in kartari. Vargottama adds 0.1 to Ps; Mahapurusha yogas are recorded on the planet, not scored again | `scoring.FiveLayerScorer` | Model doc v2; every weight and reference is [Invented] until calibrated |
 
 ### Shadbala choices
