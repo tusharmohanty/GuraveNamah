@@ -1,9 +1,13 @@
 package guravenamah.jyotish.calc.impl;
 
 import guravenamah.jyotish.model.Graha;
+import guravenamah.jyotish.model.Vara;
 import guravenamah.jyotish.rules.ShadbalaRules;
 import guravenamah.jyotish.rules.SphutaDrishtiRules;
 import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.time.temporal.JulianFields;
 
 import static guravenamah.jyotish.calc.impl.ParashariShadbalaCalculator.*;
 import static guravenamah.jyotish.model.Graha.*;
@@ -26,19 +30,19 @@ class ShadbalaRulesTest {
         long a = 65295;
         assertEquals(JUPITER, abdaLord(a));
         assertEquals(VENUS, masaLord(a));
-        assertEquals(VENUS, varaLord(a));
-        // The same anchor through the Julian day number: 1 June 1984 = JDN 2445853.
+        assertEquals(VENUS, weekdayLord(a));
+        // The same anchor through the Julian day number: 1 June 1984 = JDN 2445853, and Vara agrees it is a Friday.
         assertEquals(65295, 2445853L - AHARGANA_EPOCH);
+        assertEquals(Vara.FRIDAY, Vara.of(LocalDate.EPOCH.with(JulianFields.JULIAN_DAY, 2445853L)));
     }
 
     @Test
-    void horaSequence() {
-        // Friday: 1st, 8th and 15th horas are Venus's, the 16th Mercury's.
-        assertEquals(VENUS, horaLord(VENUS, 0.5));
-        assertEquals(VENUS, horaLord(VENUS, 14.9));
-        assertEquals(MERCURY, horaLord(VENUS, 15.2));
-        assertEquals(MOON, horaLord(VENUS, 16.5));
-        assertEquals(SATURN, horaLord(VENUS, 17.5));
+    void santhanamsWeekdayIndexAgreesWithVara() {
+        // His index counts 1 = Sunday; across a fortnight it gives the lord Vara gives for the same date.
+        for (long a = 65290; a < 65304; a++) {
+            Vara day = Vara.of(LocalDate.EPOCH.with(JulianFields.JULIAN_DAY, a + AHARGANA_EPOCH));
+            assertEquals(day.lord(), weekdayLord(a), "A = " + a);
+        }
     }
 
     @Test

@@ -90,6 +90,18 @@ public enum Rashi {
         };
     }
 
+    /**
+     * The signs this one aspects, rashi drishti (confirmed/rashi-drishti.md): a movable sign the fixed ones and a fixed sign the
+     * movable ones, except the one next to it, and a dual sign the other dual ones.
+     */
+    public List<Rashi> aspects() {
+        return (switch (modality()) {
+            case MOVABLE -> List.of(5, 8, 11);
+            case FIXED -> List.of(3, 6, 9);
+            case DUAL -> List.of(4, 7, 10);
+        }).stream().map(this::plus).toList();
+    }
+
     public boolean isOdd() {
         return ordinal() % 2 == 0;
     }

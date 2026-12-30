@@ -4,7 +4,7 @@ The root `pom.xml` builds every module (run `ephemeris-service/native/build.sh` 
 
 | Module | Role |
 |---|---|
-| `jyotish-reference` | The one reference for `Graha`, `Rashi`, `Nakshatra` and `Pada`: names, lords, nadis, tattvas, pada aims, vargottama and Pushkara padas, the gandanta zones, the navatara count, the 28 stars with Abhijit for the special nakshatras, and each sign's nature as Rath describes it (`RashiNature`). Depends on nothing |
+| `jyotish-reference` | The one reference for `Graha`, `Rashi`, `Nakshatra` and `Pada`: names, lords, nadis, tattvas, pada aims, vargottama and Pushkara padas, the gandanta zones, the navatara count, the 28 stars with Abhijit for the special nakshatras, each sign's nature as Rath describes it (`RashiNature`), and the weekdays with the lords of the day and of every hora (`Vara`, `Graha.BY_SPEED`). Depends on nothing |
 | `ephemeris-service` | Engine: the Swiss Ephemeris through JNI, raw sidereal positions, and the `/chart` REST endpoint |
 | `jyotish-core` | Parashari domain: beans, BPHS rule tables, calculator interfaces and their implementations |
 | `jyotish-web` | Presentation only: the heat viewer page and its REST endpoints |
@@ -45,7 +45,7 @@ flowchart TB
     end
   end
   subgraph ref["jyotish-reference: guravenamah.jyotish.model"]
-    F1["Graha, Rashi, Nakshatra, Nadi, Tattva, Tara, Purushartha, Gandanta<br/><i>enums</i>"]
+    F1["Graha, Rashi, Nakshatra, Nadi, Tattva, Tara, Purushartha, Gandanta, Vara, Tithi<br/><i>enums</i>"]
     F2["Longitude, Pada"]
   end
   subgraph eph["ephemeris-service: guravenamah.ephemeris"]
@@ -154,12 +154,24 @@ classDiagram
   DignityCalculator ..> RelationshipCalculator : uses compound friendship
 ```
 
+## Core and interpretation
+
+The app has two parts, and they are kept apart (the owner's rule, 2026-12-30).
+
+* **Core** is canonical: positions, houses, dignities, drishti, vargas, dashas, strengths. It says what is in the chart.
+* **Interpretation** is what a teacher or a book says about it: significations, readings, remedies. It comes from the owner's
+  collections, and each statement is qualified by its source: a `Citation` that travels through REST and is shown on the page.
+  Where sources differ they stay side by side, each under its own name.
+
+The dasha and transit heat is neither: it is this project's own scoring, marked [Invented], and the page says so.
+
 ## What is implemented
 
 | Question | Implementation | Source |
 |---|---|---|
 | Positions, lagna, houses | `SwissEphChartBuilder` + `Chart` (whole-sign) | Swiss Ephemeris, Lahiri, mean node |
 | Graha drishti, with quarter strengths and special aspects | `ParashariAspectCalculator` | BPHS ch. 26 vv. 3–4 |
+| Rashi drishti, the aspects of the signs | `Rashi.aspects`, `drishti.DrishtiReading` | BPHS ch. 8 vv. 1–5; confirmed/rashi-drishti.md |
 | Natural, temporary, compound friendship | `ParashariRelationshipCalculator` | BPHS ch. 3 v. 55 |
 | Exaltation, moolatrikona, own sign, friendship dignity | `ParashariDignityCalculator` | BPHS ch. 3 vv. 49–54 |
 | House roles, yogakaraka, maraka, functional nature | `ParashariLordshipCalculator` | BPHS ch. 34 (per-lagna verses first, general rules where silent) |
@@ -178,6 +190,12 @@ classDiagram
 | A couple compared by nadi: balanced, or who dominates and the effect on them when both janma nakshatras share a nadi | `matching.NadiMatch` | Rath, *Brihat Nakshatra*; confirmed/nadi-dosha.md |
 | The special nakshatras, counted from the lagna's and the Moon's, with their lords, occupants and significators | `special.SpecialReading` | Rath, *Brihat Nakshatra*; confirmed/special-nakshatras.md |
 | The lagna's and each graha's pada, whether it is vargottama or a Pushkara navamsa, and the gandanta it is in | `pada.PadaReading` | Patel, *Navamsa in Astrology* (both); BPHS ch. 92 (Santhanam), with Rath's ghatika; confirmed/nakshatras.md, confirmed/gandanta.md |
+| A chart's Vedic day (vara), its date and its hora, counted from sunrise, with the lords of the day and the hora | `vara.VaraHora` | Rath, "Graha Names and Order"; confirmed/vara-hora.md |
+| The birth panchanga: weekday, tithi, nakshatra, yoga, karana | `vara.Panchanga`; `NityaYoga`, `Karana` (module `jyotish-reference`) | The usual definitions [Commentary]; the yoga and karana are not confirmed yet |
+| Sade Sati: Saturn's stays in the 12th, 1st and 2nd signs from the birth Moon, retrograde returns included | `SwissEphSadeSatiCalculator` → `life.SadeSati` | Common practice [Commentary]; not confirmed yet, and not scored |
+| What ran in a stretch of life: antardashas, pratyantardashas (up to a month), the slow planets, Sade Sati | `life.SpanReading` | A listing of the results above; no rule of its own |
+| What the planets carry, gathered for display | `strength.StrengthReading` | The calculators above |
+| The Tithi Pravesh year at any date: when the birth tithi returned with the Sun in its birth sign, its chart for the birthplace, and the ruler of the year | `SwissEphTithiPraveshCalculator` → `pravesh.TithiPravesh`, `pravesh.YearReading`, `pravesh.DayLord`, `pravesh.Ruler`, `house.HouseReading` | Rath and Narasimha Rao, "Tithi Pravesha"; Rath, "Tithi Pravesh #5"; the choice between two returns is the owner's; confirmed/tithi-pravesh.md |
 | Planet Strength Model, five layers: Nn, Ps, K; c, Sc, E; kt, φ, I; f, h, O, R per planet, and L, Q, V, T, C, Hs and house strength per house. Q averages occupants and full aspects only; a yogakaraka always counts as a benefic there and in kartari. Vargottama adds 0.1 to Ps; Mahapurusha yogas are recorded on the planet, not scored again | `scoring.FiveLayerScorer` | Model doc v2; every weight and reference is [Invented] until calibrated |
 
 ### Shadbala choices
@@ -189,8 +207,9 @@ BPHS leaves these open; each is marked [VARIANT] in the code.
   counted in full (Raman). Sphuta drishti is capped at 60.
 * Yuddha: Mars to Saturn within 1°. The planet with the higher total wins, and the difference moves from loser to victor.
 * Saptavargaja: an exalted planet in a varga is scored by its relationship with the sign lord. Moolatrikona counts only in D1.
-* Abda, masa and vara lords come from Santhanam's ahargana (A = 65295 on 1 June 1984). The Vedic day runs
-  sunrise to sunrise. Horas are equal hours from sunrise.
+* Abda and masa lords come from Santhanam's ahargana (A = 65295 on 1 June 1984), dated by `vara.VaraHora`.
+* Vara and hora lords come from `vara.VaraHora` (confirmed/vara-hora.md): the Vedic day runs sunrise to sunrise, and
+  its 24 horas are equal parts of it, where Santhanam counts hours of 60 minutes from sunrise.
 
 Checked against Santhanam: the uccha example (Sun Pisces 12°15′ → 50.75; the book prints 50.25), and the
 1 June 1984 year, month and day lords (Jupiter, Venus, Venus). The New Delhi Adhana chart (17 Feb 1984) gives sunrise

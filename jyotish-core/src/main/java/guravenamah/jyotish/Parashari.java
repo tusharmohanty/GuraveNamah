@@ -10,8 +10,10 @@ import guravenamah.jyotish.calc.LordshipCalculator;
 import guravenamah.jyotish.calc.NaturalNatureCalculator;
 import guravenamah.jyotish.calc.NeechaBhangaCalculator;
 import guravenamah.jyotish.calc.RelationshipCalculator;
+import guravenamah.jyotish.calc.SadeSatiCalculator;
 import guravenamah.jyotish.calc.ShadbalaCalculator;
 import guravenamah.jyotish.calc.SkyCalculator;
+import guravenamah.jyotish.calc.TithiPraveshCalculator;
 import guravenamah.jyotish.calc.VargaCalculator;
 import guravenamah.jyotish.calc.TransitCalculator;
 import guravenamah.jyotish.calc.VimshottariCalculator;
@@ -30,8 +32,10 @@ import guravenamah.jyotish.calc.impl.ParashariVargaCalculator;
 import guravenamah.jyotish.calc.impl.ParashariTransitCalculator;
 import guravenamah.jyotish.calc.impl.ParashariVimshottariCalculator;
 import guravenamah.jyotish.calc.impl.ParashariYogaCalculator;
+import guravenamah.jyotish.calc.impl.SwissEphSadeSatiCalculator;
 import guravenamah.jyotish.calc.impl.SwissEphSkyCalculator;
 import guravenamah.jyotish.calc.impl.SwissEphSolarYear;
+import guravenamah.jyotish.calc.impl.SwissEphTithiPraveshCalculator;
 import guravenamah.jyotish.calc.impl.SwissEphChartBuilder;
 import guravenamah.jyotish.model.Conventions;
 
@@ -46,13 +50,15 @@ public record Parashari(Conventions conventions, ChartBuilder charts, AspectCalc
                         SkyCalculator sky, ShadbalaCalculator shadbala,
                         AshtakavargaCalculator ashtakavarga, CharaKarakaCalculator charaKarakas,
                         VimshottariCalculator vimshottari, YogaCalculator yogas,
-                        TransitCalculator transits) {
+                        TransitCalculator transits, TithiPraveshCalculator tithiPravesh,
+                        SadeSatiCalculator sadeSati) {
 
     public static Parashari create(Conventions c) {
         RelationshipCalculator rel = new ParashariRelationshipCalculator();
         AspectCalculator asp = new ParashariAspectCalculator(c);
         DignityCalculator dig = new ParashariDignityCalculator(c, rel);
         NaturalNatureCalculator nat = new ParashariNaturalNatureCalculator(c);
+        SwissEphSolarYear year = new SwissEphSolarYear();
         SkyCalculator sky = new SwissEphSkyCalculator();
         LordshipCalculator lord = new ParashariLordshipCalculator();
         SwissEphChartBuilder charts = new SwissEphChartBuilder(c);
@@ -61,8 +67,9 @@ public record Parashari(Conventions conventions, ChartBuilder charts, AspectCalc
                 new ParashariVargaCalculator(), nat, new ParashariNeechaBhangaCalculator(c, dig, asp),
                 new ParashariAfflictionCalculator(c, nat, asp, dig, lord), sky,
                 new ParashariShadbalaCalculator(c, rel, nat, sky), av,
-                new BlendedCharaKarakaCalculator(), new ParashariVimshottariCalculator(new SwissEphSolarYear()),
-                new ParashariYogaCalculator(c), new ParashariTransitCalculator(charts, av));
+                new BlendedCharaKarakaCalculator(), new ParashariVimshottariCalculator(year),
+                new ParashariYogaCalculator(c), new ParashariTransitCalculator(charts, av),
+                new SwissEphTithiPraveshCalculator(year), new SwissEphSadeSatiCalculator());
     }
 
     /** Project conventions (Lahiri, whole-sign, mean node, ...). */

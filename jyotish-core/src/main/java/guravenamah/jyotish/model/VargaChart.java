@@ -14,6 +14,11 @@ public record VargaChart(Varga varga, Rashi lagna, Map<Graha, Rashi> signs) {
         return signs.get(g);
     }
 
+    /** The sign in a house of this chart, 1..12 from its lagna. */
+    public Rashi rashiOf(int house) {
+        return Rashi.values()[(lagna.ordinal() + house - 1) % 12];
+    }
+
     public int houseOf(Graha g) {
         return lagna.countTo(signs.get(g));
     }

@@ -5,6 +5,8 @@ import guravenamah.jyotish.model.Chart;
 import guravenamah.jyotish.model.Graha;
 import guravenamah.jyotish.model.Shadbala;
 import guravenamah.jyotish.model.Sky;
+import guravenamah.jyotish.model.Vara;
+import guravenamah.jyotish.vara.VaraHora;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -43,6 +45,19 @@ class ShadbalaTest {
         assertEquals(6 + 59 / 60.0 + 58 / 3600.0, istHours(sky.sunrise()), 2 / 60.0);
         assertEquals(18 + 9 / 60.0 + 10 / 3600.0, istHours(sky.sunset()), 4 / 60.0);
         assertFalse(sky.isDayBirth());
+    }
+
+    @Test
+    void varaAndHoraComeFromOnePlace() {
+        VaraHora vh = VaraHora.of(chart, P.sky().sky(chart));
+        assertEquals(LocalDate.of(1984, 2, 17), vh.date());
+        assertEquals(Vara.FRIDAY, vh.vara());
+        assertEquals(16, vh.hora());
+        assertEquals(MERCURY, vh.horaLord());
+        // Shadbala gives its vara and hora bala to the same two lords.
+        Map<Graha, Shadbala> sb = P.shadbala().shadbala(chart);
+        assertEquals(45, sb.get(vh.vara().lord()).kala().vara());
+        assertEquals(60, sb.get(vh.horaLord()).kala().hora());
     }
 
     @Test

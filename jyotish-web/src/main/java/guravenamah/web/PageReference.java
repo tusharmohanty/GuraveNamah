@@ -1,17 +1,27 @@
 package guravenamah.web;
 
 import guravenamah.ephemeris.Json;
+import guravenamah.jyotish.drishti.DrishtiReading;
 import guravenamah.jyotish.matching.ChildEffect;
 import guravenamah.jyotish.matching.Dominance;
 import guravenamah.jyotish.matching.Manner;
 import guravenamah.jyotish.matching.NadiEffect;
+import guravenamah.jyotish.model.CharaKarakas;
+import guravenamah.jyotish.model.Dignity;
 import guravenamah.jyotish.model.Gandanta;
 import guravenamah.jyotish.model.Graha;
+import guravenamah.jyotish.model.House;
+import guravenamah.jyotish.model.Karana;
 import guravenamah.jyotish.model.Nadi;
+import guravenamah.jyotish.model.NityaYoga;
+import guravenamah.jyotish.model.Offering;
 import guravenamah.jyotish.model.Rashi;
 import guravenamah.jyotish.model.SpecialNakshatra;
 import guravenamah.jyotish.model.Star;
 import guravenamah.jyotish.model.Tara;
+import guravenamah.jyotish.model.Tithi;
+import guravenamah.jyotish.model.Vara;
+import guravenamah.jyotish.pravesh.Choice;
 import guravenamah.jyotish.special.Basis;
 
 import java.util.Arrays;
@@ -49,6 +59,17 @@ final class PageReference {
                 "specialMeanings", texts(SpecialNakshatra.values(), SpecialNakshatra::meaning),
                 "bases", texts(Basis.values(), Basis::text),
                 "gandantas", texts(Gandanta.values(), Gandanta::displayName),
+                "tithis", texts(Tithi.values(), Tithi::displayName),
+                "varas", texts(Vara.values(), Vara::displayName),
+                "varaYears", texts(Vara.values(), Vara::year), "varaYearSource", HeatServer.source(Vara.YEAR_SOURCE),
+                "houses", Arrays.stream(House.values()).map(House::signifies).toList(), "housesSource", HeatServer.source(House.SOURCE),
+                "yogas", texts(NityaYoga.values(), NityaYoga::displayName), "karanas", texts(Karana.values(), Karana::displayName),
+                "karakas", texts(CharaKarakas.Role.values(), CharaKarakas.Role::displayName),
+                "drishtiSources", HeatServer.ordered("graha", HeatServer.source(DrishtiReading.GRAHA_SOURCE), "rashi", HeatServer.source(DrishtiReading.RASHI_SOURCE)),
+                "choices", texts(Choice.values(), Choice::text),
+                "dignities", texts(Dignity.values(), Dignity::text),
+                "remedy", HeatServer.ordered("text", Offering.REMEDY, "offerings", texts(Offering.values(), Offering::displayName),
+                        "brings", texts(Offering.values(), Offering::brings), "source", HeatServer.source(Offering.SOURCE)),
                 "manners", texts(Manner.values(), Manner::text),
                 "childEffects", texts(ChildEffect.values(), ChildEffect::text));
     }

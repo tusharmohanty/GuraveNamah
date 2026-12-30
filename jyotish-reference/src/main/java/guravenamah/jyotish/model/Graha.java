@@ -62,6 +62,12 @@ public enum Graha {
         return this == RAHU || this == KETU;
     }
 
-    /** Sun to Saturn: the seven grahas that own signs and have classical dignities. */
+    /** Sun to Saturn: the seven grahas that own signs and have classical dignities. Also the order of their weekdays. */
     public static final Graha[] SEVEN = {SUN, MOON, MARS, MERCURY, JUPITER, VENUS, SATURN};
+
+    /**
+     * The seven by speed, slowest first; the Sun's place is the Earth's motion around it. Each hora of a day goes to the
+     * next in this order ({@link Vara#horaLord}, confirmed/vara-hora.md).
+     */
+    public static final List<Graha> BY_SPEED = List.of(SATURN, JUPITER, MARS, SUN, VENUS, MERCURY, MOON);
 }

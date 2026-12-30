@@ -27,6 +27,11 @@ server (`curl http://localhost:8080/ > heat.html`) works from anywhere once a se
 The source file in `src/main/resources` does not work by itself, because the server writes the planet and sign names
 into the page as it sends it (`PageReference`).
 
+The page has four tabs: **Dasha and transits**; **Tithi Pravesh** (`#tithi-pravesh`), the year chart beside the birth chart;
+**Strength and vargas** (`#strength`), with the sixteen divisional charts, the birth panchanga, shadbala, ashtakavarga and the state of
+each planet; and **Life events** (`#life`), the owner's events beside what ran then, and every Sade Sati. **Print or save as PDF**
+prints the open tab. The Tithi Pravesh tab opens directly at http://localhost:8080/#tithi-pravesh. Its arrows step through the years and move the first tab's date with them.
+
 ## Presentation only
 
 This module holds no astrology. `HeatServer` reads requests, asks `ChartReader` in jyotish-core and writes the answers
@@ -46,6 +51,13 @@ longitude are decimal degrees (`28.6167`, south and west negative) or degrees an
 | `GET /api/natal` | | birth instant (UTC), lagna (sign, degree, nakshatra, pada, vargottama, pushkara, gandanta), janma nakshatra with its nadi, twelve houses (sign and lords, primary lord first), nine planets (sign, house, nakshatra, pada, vargottama, pushkara, gandanta, natural and functional nature, dignity, houses owned), BAV and SAV, and `sources` for vargottama, pushkara and gandanta |
 | `GET /api/dasha` | `depth` 1..3 (default 2) | Vimshottari periods with start and end instants; a year is the Sun's return to its place at birth |
 | `GET /api/special-nakshatras` | | the special nakshatras counted from the lagna's nakshatra (`lagna`) and from the Moon's (`moon`): for each, its number in the count, the nakshatra, its house or houses, its lord, the planets in it, and the `significators` with the `basis` they were chosen on (`OCCUPANT`, `LORD` or `NODE_LORD`); and the `source` |
+| `GET /api/tithi-pravesh` | `at` (date or instant) | the Tithi Pravesh year running then: `start` and `end` (`utc`, and `local` by the birthplace's clock), the start of the year before (`previous`, null in the first year), how the start was chosen (`choice`) and any other return passed over (`others`), the birth tithi, the lords of the day and hora it began in (`day`, null if no sunrise bounds that day), the weekday's lord with its house and sign (`dayLord`, null when `day` is), the `ruler` of the year (the hora lord) with the houses it owns and sits in and its dignity, and the year chart for the birthplace (`lagna` with its house in the birth chart, `houses` each with its `lords`, their house, sign and dignity, `planets`); and the `source` |
+| *drishti* | | in `/api/natal` and `/api/tithi-pravesh`: for each planet, `graha` (house, distance, strength, whether full) and `rashi` (the houses its sign aspects) |
+| `GET /api/panchanga` | | the birth's weekday, tithi, nakshatra, yoga and karana, and its hora |
+| `GET /api/strength` | | `shadbala` of the seven (ratio, rupas, the six parts and their own parts, in virupas); `states` of the nine (combust, kartari, marana karaka, neecha bhanga, chara karaka roles); the Mahapurusha yogas; the karakamsa |
+| `GET /api/vargas` | | the sixteen divisional charts: lagna, houses and planets by sign |
+| `GET /api/sade-sati` | | every Sade Sati of a hundred years, with Saturn's stays in the 12th, 1st and 2nd from the Moon |
+| `GET /api/events` | `name` only | the events kept for a saved chart, each with the periods, slow planets and Sade Sati phase of its time. Read from `events.tsv` beside the saved charts, which the server never writes; no CORS header |
 | `GET /api/activation` | `at` (date or instant) | running MD/AD/PD, lord relations, per-house dasha and transit heat with reasons, transits |
 | `GET /api/timeline` | `months` (default 1200) | per month from birth, per house: dasha activation, dasha heat, transit activation, transit heat |
 

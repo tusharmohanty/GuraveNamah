@@ -20,7 +20,14 @@ public record CharaKarakas(List<Graha> ranking, Map<Graha, Double> effectiveDegr
                            Map<Role, List<Graha>> fixedFallback, Rashi karakamsa) {
 
     /** The eight BPHS roles in rank order. */
-    public enum Role { ATMA, AMATYA, BHRATRU, MATRU, PITRU, PUTRA, GNATI, DARA }
+    public enum Role {
+        ATMA, AMATYA, BHRATRU, MATRU, PITRU, PUTRA, GNATI, DARA;
+
+        /** "Atmakaraka". */
+        public String displayName() {
+            return name().charAt(0) + name().substring(1).toLowerCase(java.util.Locale.ROOT) + "karaka";
+        }
+    }
 
     public Graha atmakaraka() {
         return karakas.get(Role.ATMA).get(0);

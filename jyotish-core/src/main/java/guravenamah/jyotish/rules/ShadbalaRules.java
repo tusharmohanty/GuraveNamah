@@ -46,10 +46,6 @@ public final class ShadbalaRules {
         };
     }
 
-    /** Weekday lords, Sunday = index 0. */
-    public static final Graha[] WEEKDAY_LORDS = {Graha.SUN, Graha.MOON, Graha.MARS, Graha.MERCURY, Graha.JUPITER,
-            Graha.VENUS, Graha.SATURN};
-
     /** Component minimums in virupas (Santhanam 27.34-36): sthana, dig, kala, chesta, ayana. */
     public static double[] componentMinimums(Graha g) {
         return switch (g) {

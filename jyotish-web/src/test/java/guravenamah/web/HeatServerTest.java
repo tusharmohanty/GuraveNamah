@@ -59,6 +59,9 @@ class HeatServerTest {
         assertTrue(served.contains("\"signs\":[\"Aries\",\"Taurus\""), "signs");
         assertTrue(served.contains("\"PURVA_PHALGUNI\":\"Purva Phalguni\""), "nakshatras");
         assertTrue(served.contains("\"WASTE\":\"heavy waste\""), "effects");
+        assertTrue(served.contains("\"houses\":[[],[\"money\",\"food\",\"speech\",\"family\"],[],"), "what the houses signify");
+        assertTrue(served.contains("\"MONDAY\":\"beautiful, a white light\""), "what the weekday says of the year");
+        assertTrue(served.contains("\"MILK\":\"better health\""), "the remedy's offerings");
         assertTrue(served.contains("\"KSHEMA\":\"Kshema\""), "taras");
         assertTrue(served.contains("\"EXPLOITING\":\"exploiting\""), "manners");
         assertTrue(served.contains("\"JYESHTHA_MULA\":\"Jyeshtha–Mula\""), "gandantas");
@@ -156,6 +159,84 @@ class HeatServerTest {
         assertTrue(b.contains("\"rule\":\"confirmed/special-nakshatras.md\""), b);
         assertEquals(400, get("/api/special-nakshatras?date=1944-05-21").statusCode());
         assertTrue(get("/").body().contains("\"ABHIJIT\":\"Abhijit\""), "the page can name the 28th star");
+    }
+
+    @Test
+    void tithiPravesh() throws Exception {
+        String birth = "/api/tithi-pravesh?date=1985-07-05&time=10:30&tz=Asia/Kolkata&lat=28.61&lon=77.21&at=";
+        HttpResponse<String> r = get(birth + "2015-01-01");
+        assertEquals(200, r.statusCode(), r.body());
+        // 2014 has two returns with the Sun in Gemini: the later is taken and the earlier is shown.
+        assertTrue(r.body().startsWith("{\"year\":29,\"start\":{\"utc\":\"2014-07-14T21:"), r.body());
+        assertTrue(r.body().contains("\"local\":\"2014-07-15T03:"), r.body());
+        assertTrue(r.body().contains("\"choice\":\"CLOSER\",\"others\":[{\"utc\":\"2014-06-15T15:"), r.body());
+        assertTrue(r.body().contains("\"tithi\":\"KRISHNA_TRITIYA\""), r.body());
+        assertTrue(r.body().contains("\"day\":{\"vara\":\"MONDAY\",\"lord\":\"MOON\",\"hora\":22,\"horaLord\":\"MOON\"}"), r.body());
+        String planets = r.body().substring(r.body().indexOf("\"planets\":["), r.body().indexOf("\"drishti\":["));
+        assertEquals(9, planets.split("\"g\":", -1).length - 1, planets);
+        assertTrue(r.body().contains("\"rule\":\"confirmed/tithi-pravesh.md\""), r.body());
+        assertTrue(r.body().contains("\"ruler\":{\"g\":\"MOON\",\"owns\":[1,3],\"house\":10,\"sign\":11,"), r.body());
+        assertTrue(r.body().contains("\"dayLord\":{\"g\":\"MOON\",\"house\":10,\"sign\":11,\"source\":"), r.body());
+        assertTrue(r.body().contains("{\"house\":10,\"sign\":11,\"lords\":[{\"g\":\"SATURN\",\"house\":6,\"sign\":7,\"dignity\":\"EXALTED\",\"retro\":true},"
+                + "{\"g\":\"RAHU\",\"house\":5,\"sign\":6,\"dignity\":"), r.body());
+        assertEquals(9, r.body().split("\"rashi\":\\[", -1).length - 1, r.body());
+        assertEquals(9, get("/api/natal?" + BIRTH).body().split("\"rashi\":\\[", -1).length - 1);
+        assertTrue(r.body().contains("\"previous\":{\"utc\":\"2013-"), r.body());
+        assertTrue(get(birth + "1985-08-01").body().contains("\"previous\":null"));
+        assertEquals(400, get(birth + "1980-01-01").statusCode());
+    }
+
+    @Test
+    void strengthVargasAndPanchanga() throws Exception {
+        String r = get("/api/strength?" + BIRTH).body();
+        assertEquals(7, r.split("\"ratio\":", -1).length - 1, r);
+        assertEquals(9, r.split("\"combust\":", -1).length - 1, r);
+        assertEquals(1, r.split("\"ATMA\"", -1).length - 1, r);
+        r = get("/api/vargas?" + BIRTH).body();
+        assertEquals(16, r.split("\"varga\":", -1).length - 1, r);
+        String natal = get("/api/natal?" + BIRTH).body();
+        String d1 = r.substring(r.indexOf("\"houses\""), r.indexOf("\"varga\":\"D2\""));
+        int sun = natal.indexOf("{\"g\":\"SUN\"");
+        String sign = natal.substring(natal.indexOf("\"sign\":", sun), natal.indexOf(",\"retro\"", sun));
+        assertTrue(sign.matches("\"sign\":\\d+,\"deg\":[\\d.]+,\"house\":\\d+"), sign);   // the birth chart also gives the degree, which a varga has none of
+        sign = sign.replaceFirst("\"deg\":[\\d.]+,", "");
+        assertTrue(d1.contains("{\"g\":\"SUN\"," + sign + "}"), sign + " in " + d1);
+        r = get("/api/panchanga?" + BIRTH).body();
+        assertTrue(r.contains("\"day\":{\"vara\":\"SUNDAY\"") && r.contains("\"karana\":\""), r);   // 21 May 1944
+        r = get("/api/sade-sati?" + BIRTH).body();
+        assertTrue(r.startsWith("{\"sadeSati\":[{\"start\":\"19") && r.contains("\"fromMoon\":12"), r);
+    }
+
+    /** The owner's file is read, never written, and other pages cannot read the answer. */
+    @Test
+    void events() throws Exception {
+        assertEquals(404, get("/api/events?name=Nobody").statusCode());
+        HttpRequest.Builder post = HttpRequest.newBuilder(URI.create(base + "/api/people")).header("X-GuraveNamah", "1")
+                .POST(HttpRequest.BodyPublishers.ofString("name=Event+Test&" + BIRTH));
+        assertEquals(200, http.send(post.build(), HttpResponse.BodyHandlers.ofString()).statusCode());
+        assertEquals("{\"name\":\"Event Test\",\"events\":[]}", get("/api/events?name=Event+Test").body());
+        Path file = dir.resolve("saved/events.tsv");
+        String text = EventStore.HEADER + "\nEvent Test\t1970-06-15\tday\tA day\t8,6\t1\nEvent Test\t1980-07-01\tyear\tA year\t10\t\n"
+                + "Event Test\t1990-01-01\tperiod\tA time\t\t\nEvent Test\tnatal\tnatal\tAlways\t12\t\nSomeone else\t1990-01-01\tday\tNot shown\t1\t\n";
+        Files.writeString(file, text);
+        try {
+            HttpResponse<String> r = get("/api/events?name=event+test");
+            assertEquals(200, r.statusCode(), r.body());
+            assertTrue(r.headers().firstValue("Access-Control-Allow-Origin").isEmpty());
+            assertTrue(r.body().contains("{\"date\":\"1970-06-15\",\"precision\":\"DAY\",\"text\":\"A day\",\"houses\":[8,6],\"also\":[1],\"from\":\"1970-06-14T18:30:00Z\""), r.body());
+            assertTrue(r.body().contains("{\"date\":null,\"precision\":\"LIFELONG\",\"text\":\"Always\",\"houses\":[12],\"also\":[]}"), r.body());
+            assertTrue(r.body().contains("\"precision\":\"ABOUT\""), r.body());
+            assertFalse(r.body().contains("Not shown"), r.body());
+            assertEquals(text, Files.readString(file));
+            Files.writeString(file, text + "Event Test\tsoon\tday\tBad\t1\t\n");
+            r = get("/api/events?name=Event+Test");
+            assertEquals(500, r.statusCode());
+            assertTrue(r.body().contains("line 7"), r.body());
+        } finally {
+            Files.delete(file);
+            http.send(HttpRequest.newBuilder(URI.create(base + "/api/people?name=Event+Test")).header("X-GuraveNamah", "1").DELETE().build(),
+                    HttpResponse.BodyHandlers.ofString());
+        }
     }
 
     @Test

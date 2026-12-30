@@ -5,13 +5,21 @@ import guravenamah.jyotish.matching.Dominance;
 import guravenamah.jyotish.matching.Manner;
 import guravenamah.jyotish.matching.NadiEffect;
 import guravenamah.jyotish.model.Gandanta;
+import guravenamah.jyotish.model.CharaKarakas;
 import guravenamah.jyotish.model.Graha;
+import guravenamah.jyotish.model.House;
+import guravenamah.jyotish.model.Karana;
 import guravenamah.jyotish.model.Nadi;
+import guravenamah.jyotish.model.NityaYoga;
+import guravenamah.jyotish.model.Offering;
 import guravenamah.jyotish.model.Rashi;
 import guravenamah.jyotish.model.SpecialNakshatra;
 import guravenamah.jyotish.model.Star;
 import guravenamah.jyotish.model.Tara;
+import guravenamah.jyotish.model.Tithi;
+import guravenamah.jyotish.model.Vara;
 import guravenamah.jyotish.model.Work;
+import guravenamah.jyotish.pravesh.Choice;
 import guravenamah.jyotish.special.Basis;
 import org.junit.jupiter.api.Test;
 
@@ -60,6 +68,15 @@ class PresentationOnlyTest {
         for (Manner m : Manner.values()) names(script, found, m.name(), m.text());
         for (ChildEffect e : ChildEffect.values()) names(script, found, e.name(), e.text());
         for (Gandanta g : Gandanta.values()) names(script, found, g.name(), g.displayName());
+        for (Offering o : Offering.values()) names(script, found, o.name(), o.displayName(), o.brings());
+        for (House h : House.values()) names(script, found, h.signifies().stream()
+                .filter(s -> !s.equals("family")).toArray(String[]::new));   // the page has a mode of that name
+        for (NityaYoga y : NityaYoga.values()) names(script, found, y.name(), y.displayName());
+        for (Karana k : Karana.values()) names(script, found, k.name(), k.displayName());
+        for (CharaKarakas.Role r : CharaKarakas.Role.values()) names(script, found, r.name(), r.displayName());
+        for (Tithi t : Tithi.values()) names(script, found, t.name(), t.displayName());
+        for (Vara v : Vara.values()) names(script, found, v.name(), v.displayName(), v.sanskrit(), v.year());
+        for (Choice c : Choice.values()) names(script, found, c.name(), c.text());
         assertEquals(List.of(), found);
     }
 

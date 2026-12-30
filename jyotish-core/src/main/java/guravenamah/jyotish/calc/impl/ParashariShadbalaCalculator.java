@@ -12,11 +12,14 @@ import guravenamah.jyotish.model.Longitude;
 import guravenamah.jyotish.model.Rashi;
 import guravenamah.jyotish.model.Shadbala;
 import guravenamah.jyotish.model.Sky;
+import guravenamah.jyotish.model.Vara;
 import guravenamah.jyotish.model.Varga;
 import guravenamah.jyotish.rules.DignityRules;
 import guravenamah.jyotish.rules.ShadbalaRules;
 import guravenamah.jyotish.rules.SphutaDrishtiRules;
+import guravenamah.jyotish.vara.VaraHora;
 
+import java.time.temporal.JulianFields;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -28,9 +31,6 @@ import java.util.Map;
 public final class ParashariShadbalaCalculator implements ShadbalaCalculator {
     static final List<Varga> SAPTAVARGA = List.of(Varga.D1, Varga.D2, Varga.D3, Varga.D7, Varga.D9, Varga.D12,
             Varga.D30);
-    /** Hora lords follow the Chaldean order, slowest to fastest, each hour taking the next. */
-    static final Graha[] CHALDEAN = {Graha.SATURN, Graha.JUPITER, Graha.MARS, Graha.SUN, Graha.VENUS, Graha.MERCURY,
-            Graha.MOON};
     /** Santhanam's abbreviated ahargana: A = Julian day number - this (A = 65295 on 1 June 1984). */
     static final long AHARGANA_EPOCH = 2445853L - 65295L;
 
@@ -174,17 +174,14 @@ public final class ParashariShadbalaCalculator implements ShadbalaCalculator {
         return lords[third] == g ? 60 : 0;
     }
 
-    /** Abbreviated ahargana of the Vedic day (the civil date of its sunrise, local mean time). */
+    /** Abbreviated ahargana of the Vedic day: the civil date of its sunrise, as {@link VaraHora} dates it. */
     static long ahargana(Chart chart, Sky sky) {
-        double localJd = sky.sunrise() + chart.birthData().longitude() / 360.0;
-        long jdn = (long) Math.floor(localJd + 0.5);
-        return jdn - AHARGANA_EPOCH;
+        return VaraHora.of(chart, sky).date().getLong(JulianFields.JULIAN_DAY) - AHARGANA_EPOCH;
     }
 
     /** Santhanam's weekday index (1 = Sunday .. 6 = Friday, 0 = Saturday) to its lord. */
     static Graha weekdayLord(long index) {
-        int i = (int) Math.floorMod(index - 1, 7);   // 0 = Sunday
-        return ShadbalaRules.WEEKDAY_LORDS[i];
+        return Vara.values()[(int) Math.floorMod(index - 1, 7)].lord();   // Vara starts with Sunday
     }
 
     static Graha abdaLord(long a) {
@@ -195,10 +192,6 @@ public final class ParashariShadbalaCalculator implements ShadbalaCalculator {
         return weekdayLord(2 * Math.floorDiv(a, 30) + 1);
     }
 
-    static Graha varaLord(long a) {
-        return weekdayLord(a);
-    }
-
     double abda(Chart chart, Sky sky, Graha g) {
         return abdaLord(ahargana(chart, sky)) == g ? 15 : 0;
     }
@@ -207,20 +200,17 @@ public final class ParashariShadbalaCalculator implements ShadbalaCalculator {
         return masaLord(ahargana(chart, sky)) == g ? 30 : 0;
     }
 
+    /** The lord of the Vedic day (confirmed/vara-hora.md). */
     double vara(Chart chart, Sky sky, Graha g) {
-        return varaLord(ahargana(chart, sky)) == g ? 45 : 0;
+        return VaraHora.of(chart, sky).vara().lord() == g ? 45 : 0;
     }
 
-    /** Equal one-hour horas from sunrise; the first is the day lord's. */
-    static Graha horaLord(Graha dayLord, double hoursSinceSunrise) {
-        int start = List.of(CHALDEAN).indexOf(dayLord);
-        int n = (int) Math.floor(hoursSinceSunrise);
-        return CHALDEAN[Math.floorMod(start + n, 7)];
-    }
-
+    /**
+     * The lord of the hora (confirmed/vara-hora.md): 24 equal parts of sunrise to the next sunrise. [VARIANT] Santhanam
+     * counts hours of 60 minutes from sunrise; the two differ only within minutes of a boundary.
+     */
     double hora(Chart chart, Sky sky, Graha g) {
-        Graha day = varaLord(ahargana(chart, sky));
-        return horaLord(day, (sky.julianDayUt() - sky.sunrise()) * 24) == g ? 60 : 0;
+        return VaraHora.of(chart, sky).horaLord() == g ? 60 : 0;
     }
 
     /** Santhanam: (23°27' ± kranti) x 1.2793; the Sun's is doubled. */

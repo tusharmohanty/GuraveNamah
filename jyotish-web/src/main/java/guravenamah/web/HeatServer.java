@@ -19,17 +19,31 @@ import guravenamah.jyotish.matching.FamilyTaras.Member;
 import guravenamah.jyotish.matching.FamilyTaras.Role;
 import guravenamah.jyotish.matching.NadiMatch;
 import guravenamah.jyotish.matching.TaraRelation;
+import guravenamah.jyotish.drishti.DrishtiReading;
+import guravenamah.jyotish.house.HouseReading;
+import guravenamah.jyotish.life.SadeSati;
+import guravenamah.jyotish.life.SpanReading;
+import guravenamah.jyotish.model.Afflictions;
 import guravenamah.jyotish.model.Bhava;
 import guravenamah.jyotish.model.BirthData;
 import guravenamah.jyotish.model.Chart;
 import guravenamah.jyotish.model.Citation;
 import guravenamah.jyotish.model.Dasa;
 import guravenamah.jyotish.model.Graha;
+import guravenamah.jyotish.model.GrahaPosition;
 import guravenamah.jyotish.model.Nakshatra;
 import guravenamah.jyotish.model.Rashi;
+import guravenamah.jyotish.model.Shadbala;
 import guravenamah.jyotish.model.Transit;
+import guravenamah.jyotish.model.VargaChart;
 import guravenamah.jyotish.pada.PadaReading;
+import guravenamah.jyotish.pravesh.DayLord;
+import guravenamah.jyotish.pravesh.Ruler;
+import guravenamah.jyotish.pravesh.TithiPravesh;
+import guravenamah.jyotish.pravesh.YearReading;
 import guravenamah.jyotish.special.SpecialReading;
+import guravenamah.jyotish.strength.StrengthReading;
+import guravenamah.jyotish.vara.Panchanga;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -41,12 +55,17 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
+import java.util.stream.IntStream;
 
 /**
  * The dasha and transit heat viewer: the page at / and its REST endpoints. Presentation only: it reads requests, asks
@@ -57,6 +76,12 @@ import java.util.concurrent.Executors;
  * GET /api/activation?...birth...&amp;at=2009-06-15[T12:00:00Z]
  * GET /api/timeline?...birth...[&amp;months=1200]    one column per month from birth
  * GET /api/special-nakshatras?...birth...          the special nakshatras, from the lagna's and from the Moon's
+ * GET /api/tithi-pravesh?...birth...&amp;at=2026-12-28   the Tithi Pravesh year running then, and its chart
+ * GET /api/panchanga?...birth...                   the five limbs of the birth
+ * GET /api/strength?...birth...                    shadbala, states, Mahapurusha yogas, chara karakas
+ * GET /api/vargas?...birth...                      the sixteen divisional charts
+ * GET /api/sade-sati?...birth...                   every Sade Sati of a hundred years
+ * GET /api/events?name=                            the owner's events of a saved chart, with what ran then
  * GET /api/match/nadi?husband.date=&amp;husband.time=&amp;...&amp;wife.date=&amp;...   a couple compared by nadi
  * GET /api/match/taras?husband.date=&amp;...&amp;wife.date=&amp;...&amp;child.1.date=&amp;...   a family, everyone to everyone
  * GET    /api/people                              saved charts, by name
@@ -72,7 +97,7 @@ import java.util.concurrent.Executors;
  * Environment: PORT (8080), SWE_LIB, SWE_EPHE_PATH, as for the ephemeris service, and PEOPLE_FILE for the saved
  * charts (default ~/.guravenamah/people.tsv).
  * <p>
- * The saved charts and families are real people's data. /api/people and /api/families send no CORS header, so other
+ * The saved charts, families and events are real people's data. /api/people, /api/families and /api/events send no CORS header, so other
  * web pages open in the same browser cannot read the lists, and changes need the custom header, which a cross-site form
  * cannot send.
  * Anyone who can reach the port directly can still read it: keep the server on a trusted network.
@@ -92,10 +117,12 @@ public final class HeatServer {
     };
     private final PeopleStore people;
     private final FamilyStore families;
+    private final EventStore events;
 
     public HeatServer(Path peopleFile) {
         this.people = new PeopleStore(peopleFile);
         this.families = new FamilyStore(people.file().resolveSibling("families.tsv"));
+        this.events = new EventStore(people.file().resolveSibling("events.tsv"));
     }
 
     public static void main(String[] args) throws IOException {
@@ -124,6 +151,17 @@ public final class HeatServer {
         server.createContext("/api/activation", ex -> api(ex, q -> activation(read(q), instant(required(q, "at")))));
         server.createContext("/api/timeline", ex -> api(ex, q -> timeline(read(q), Integer.parseInt(q.getOrDefault("months", "1200")))));
         server.createContext("/api/special-nakshatras", ex -> api(ex, q -> specialNakshatras(read(q).chart())));
+        server.createContext("/api/tithi-pravesh", ex -> api(ex, q -> {
+            YearReading y = reader.year(read(q), instant(required(q, "at")));
+            Map<String, Object> out = tithiPravesh(y);
+            out.put("drishti", drishti(y.chart()));
+            return out;
+        }));
+        server.createContext("/api/panchanga", ex -> api(ex, q -> panchanga(reader.panchanga(read(q)))));
+        server.createContext("/api/strength", ex -> api(ex, q -> strength(reader.strength(read(q)))));
+        server.createContext("/api/vargas", ex -> api(ex, q -> vargas(reader.vargas(read(q)))));
+        server.createContext("/api/sade-sati", ex -> api(ex, q -> sadeSati(reader.sadeSati(read(q)))));
+        server.createContext("/api/events", this::events);
         server.createContext("/api/match/nadi", ex -> api(ex, q -> nadi(reader.nadiMatch(partner(q, "husband"), partner(q, "wife")))));
         server.createContext("/api/match/taras", ex -> api(ex, q -> taras(new FamilyTaras(members(q)))));
         server.createContext("/api/people", ex -> saved(ex, savedPeople));
@@ -156,6 +194,7 @@ public final class HeatServer {
             m.put("g", r.graha().name());
             m.put("lon", round(r.longitude().degrees(), 3));
             m.put("sign", r.longitude().rashi().number());
+            m.put("deg", round(r.longitude().degreeInSign(), 2));
             m.put("house", r.house());
             m.put("retro", r.retrograde());
             m.put("nakshatra", r.longitude().nakshatra().name());
@@ -175,6 +214,7 @@ public final class HeatServer {
         for (Graha g : Graha.SEVEN) bav.put(g.name(), bySign(r -> nr.ashtakavarga().bav(g, r)));
         out.put("bav", bav);
         out.put("sav", bySign(r -> nr.ashtakavarga().sav(r)));
+        out.put("drishti", drishti(nr.chart()));
         out.put("sources", ordered("vargottama", source(PadaReading.VARGOTTAMA), "pushkara", source(PadaReading.PUSHKARA),
                 "gandanta", source(PadaReading.GANDANTA)));
         return out;
@@ -267,6 +307,151 @@ public final class HeatServer {
         return ordered("start", r.start().name(), "places", places);
     }
 
+    static Map<String, Object> tithiPravesh(YearReading y) {
+        Chart c = y.chart();
+        List<Object> planets = new ArrayList<>();
+        for (GrahaPosition p : c.positions().values()) {
+            planets.add(ordered("g", p.graha().name(), "sign", p.rashi().number(), "deg", round(p.longitude().degreeInSign(), 2),
+                    "house", c.houseOf(p.graha()), "retro", !p.graha().isNode() && p.retrograde()));
+        }
+        return ordered("year", y.pravesh().year(), "start", moment(y, y.pravesh().at()), "end", moment(y, y.next().at()),
+                "previous", y.previous() == null ? null : moment(y, y.previous().at()),
+                "choice", y.pravesh().choice().name(), "others", y.pravesh().others().stream().map(r -> moment(y, r.at())).toList(),
+                "tithi", y.tithi().name(), "day", y.day() == null ? null : ordered("vara", y.day().vara().name(),
+                        "lord", y.day().vara().lord().name(), "hora", y.day().hora(), "horaLord", y.day().horaLord().name()),
+                "dayLord", y.dayLord() == null ? null : dayLord(y.dayLord()),
+                "ruler", y.ruler() == null ? null : ruler(y.ruler()),
+                "lagna", ordered("sign", c.lagnaRashi().number(), "deg", round(c.lagna().degreeInSign(), 2),
+                        "birthHouse", y.lagnaInBirthChart()),
+                "houses", y.houses().stream().map(HeatServer::house).toList(),
+                "planets", planets, "source", source(TithiPravesh.SOURCE));
+    }
+
+    private static Map<String, Object> house(HouseReading h) {
+        return ordered("house", h.house(), "sign", h.sign().number(), "lords", h.lords().stream().map(l -> ordered("g", l.graha().name(),
+                "house", l.house(), "sign", l.sign().number(), "dignity", l.dignity() == null ? null : l.dignity().name(),
+                "retro", l.retrograde())).toList());
+    }
+
+    private static Map<String, Object> dayLord(DayLord d) {
+        return ordered("g", d.graha().name(), "house", d.house(), "sign", d.sign().number(), "source", source(DayLord.SOURCE));
+    }
+
+    private static Map<String, Object> ruler(Ruler r) {
+        return ordered("g", r.graha().name(), "owns", r.owns(), "house", r.house(), "sign", r.position().rashi().number(),
+                "dignity", r.dignity().name(), "retro", r.position().retrograde(), "source", source(Ruler.SOURCE));
+    }
+
+    /** An instant, and what a clock at the birthplace shows then. */
+    private static Map<String, Object> moment(YearReading y, Instant at) {
+        return ordered("utc", at.toString(), "local", y.birth().birthData().clock(at).truncatedTo(ChronoUnit.SECONDS).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
+    }
+
+    private List<Object> drishti(Chart c) {
+        List<Object> out = new ArrayList<>();
+        for (DrishtiReading d : reader.drishti(c)) {
+            out.add(ordered("g", d.from().name(), "graha", d.graha().stream().map(a -> ordered("house", a.house(), "distance", a.distance(),
+                    "strength", a.strength(), "full", a.isFull())).toList(), "rashi", d.rashi()));
+        }
+        return out;
+    }
+
+    static Map<String, Object> panchanga(Panchanga p) {
+        return ordered("day", p.day() == null ? null : ordered("vara", p.day().vara().name(), "lord", p.day().vara().lord().name(),
+                        "hora", p.day().hora(), "horaLord", p.day().horaLord().name()),
+                "tithi", p.tithi().name(), "nakshatra", p.nakshatra().name(), "yoga", p.yoga().name(), "karana", p.karana().name());
+    }
+
+    static Map<String, Object> strength(StrengthReading r) {
+        List<Object> shadbala = new ArrayList<>();
+        for (Shadbala s : r.shadbala().values()) {
+            shadbala.add(ordered("g", s.graha().name(), "ratio", round(s.ratio(), 2), "strong", s.isStrong(), "rupas", round(s.totalRupas(), 2),
+                    "required", s.requiredRupas(),
+                    "parts", ordered("sthana", v(s.sthana().total()), "dig", v(s.dig()), "kala", v(s.kala().total()), "chesta", v(s.chesta()),
+                            "naisargika", v(s.naisargika()), "drik", v(s.drik())),
+                    "sthana", ordered("uccha", v(s.sthana().uccha()), "saptavargaja", v(s.sthana().saptavargaja()), "ojayugma", v(s.sthana().ojayugma()),
+                            "kendradi", v(s.sthana().kendradi()), "drekkana", v(s.sthana().drekkana())),
+                    "kala", ordered("nathonnata", v(s.kala().nathonnata()), "paksha", v(s.kala().paksha()), "tribhaga", v(s.kala().tribhaga()),
+                            "abda", v(s.kala().abda()), "masa", v(s.kala().masa()), "vara", v(s.kala().vara()), "hora", v(s.kala().hora()),
+                            "ayana", v(s.kala().ayana()), "yuddha", v(s.kala().yuddha()))));
+        }
+        List<Object> states = new ArrayList<>();
+        for (StrengthReading.State s : r.states()) {
+            Afflictions a = s.afflictions();
+            states.add(ordered("g", s.graha().name(), "roles", s.roles().stream().map(Enum::name).toList(), "combust", a.combustion().combust(),
+                    "papaKartari", a.kartari().papa(), "shubhaKartari", a.kartari().shubha(), "maranaKaraka", a.mks().inMks(),
+                    "kendradhipati", a.kendradhipati().present(), "grahana", a.grahana().present(),
+                    "debilitated", s.neechaBhanga().debilitated(), "cancelled", s.neechaBhanga().cancelled()));
+        }
+        return ordered("shadbala", shadbala, "states", states,
+                "mahapurusha", r.yogas().mahapurusha().stream().map(y -> ordered("yoga", y.name().name(), "g", y.graha().name(), "house", y.house(),
+                        "exalted", y.exalted(), "formed", y.formed())).toList(),
+                "variantFrom", Graha.MOON.name(), "karakamsa", r.karakas().karakamsa().number());
+    }
+
+    /** Virupas, to a tenth. */
+    private static double v(double virupas) {
+        return round(virupas, 1);
+    }
+
+    static Map<String, Object> vargas(List<VargaChart> all) {
+        return ordered("vargas", all.stream().map(c -> ordered("varga", c.varga().name(), "name", c.varga().sanskrit, "lagna", c.lagna().number(),
+                "houses", IntStream.rangeClosed(1, 12).mapToObj(h -> ordered("house", h, "sign", c.rashiOf(h).number())).toList(),
+                "planets", Arrays.stream(Graha.values()).map(g -> ordered("g", g.name(), "sign", c.sign(g).number(), "house", c.houseOf(g))).toList())).toList());
+    }
+
+    static Map<String, Object> sadeSati(List<SadeSati> all) {
+        return ordered("sadeSati", all.stream().map(s -> ordered("start", s.start().toString(), "end", s.end().toString(),
+                "phases", s.phases().stream().map(HeatServer::phase).toList())).toList());
+    }
+
+    private static Map<String, Object> phase(SadeSati.Phase p) {
+        return ordered("fromMoon", p.fromMoon(), "sign", p.sign().number(), "start", p.start().toString(), "end", p.end().toString());
+    }
+
+    /** The owner's events of a saved chart, each with what ran then. Real people's data: no CORS header, like the saved charts. */
+    private void events(HttpExchange ex) throws IOException {
+        if (!"GET".equals(ex.getRequestMethod())) {
+            send(ex, 405, Map.of("error", "use GET"), false);
+            return;
+        }
+        try {
+            String name = required(query(ex.getRequestURI().getRawQuery()), "name").strip();
+            PeopleStore.Person who = people.list().stream().filter(p -> p.name().equalsIgnoreCase(name)).findFirst().orElse(null);
+            if (who == null) {
+                send(ex, 404, Map.of("error", "no saved chart is called " + name), false);
+                return;
+            }
+            NatalReading nr = read(Map.of("date", who.date(), "time", who.time(), "tz", who.tz(), "lat", who.lat(), "lon", who.lon()));
+            List<EventStore.Event> all = events.of(who.name());
+            List<SadeSati> sadeSatis = all.isEmpty() ? List.of() : reader.sadeSati(nr);
+            ZoneId zone = ZoneId.of(who.tz());
+            send(ex, 200, ordered("name", who.name(), "events", all.stream().map(e -> event(nr, sadeSatis, zone, e)).toList()), false);
+        } catch (IOException e) {
+            send(ex, 500, Map.of("error", String.valueOf(e.getMessage())), false);
+        } catch (RuntimeException e) {
+            send(ex, 400, Map.of("error", String.valueOf(e.getMessage())), false);
+        }
+    }
+
+    private Map<String, Object> event(NatalReading nr, List<SadeSati> sadeSatis, ZoneId zone, EventStore.Event e) {
+        Map<String, Object> m = ordered("date", e.date() == null ? null : e.date().toString(), "precision", e.precision().name(), "text", e.text(),
+                "houses", e.houses(), "also", e.also());
+        if (e.date() == null || e.to(zone).isBefore(nr.birth())) return m;
+        SpanReading r = reader.during(nr, sadeSatis, e.from(zone), e.to(zone));
+        m.put("from", e.from(zone).toString());
+        m.put("antardashas", r.antardashas().stream().map(HeatServer::lords).toList());
+        m.put("pratyantardashas", r.pratyantardashas().stream().map(HeatServer::lords).toList());
+        m.put("slow", r.slow().stream().map(t -> ordered("g", t.graha().name(), "sign", t.longitude().rashi().number(),
+                "house", t.houseFromLagna(), "retro", t.retrograde())).toList());
+        m.put("sadeSati", r.sadeSati().stream().map(SadeSati.Phase::fromMoon).distinct().toList());
+        return m;
+    }
+
+    private static List<String> lords(Dasa d) {
+        return d.lords().stream().map(Enum::name).toList();
+    }
+
     static Map<String, Object> nadi(NadiMatch m) {
         return ordered("husband", janma(m.husband()), "wife", janma(m.wife()), "balanced", m.balanced(),
                 "dominance", m.dominance() == null ? null : m.dominance().name(),
@@ -285,7 +470,7 @@ public final class HeatServer {
     }
 
     /** Where a canonical result's rule comes from: the book, for whoever receives it, and our own record of the rule. */
-    private static Map<String, Object> source(Citation c) {
+    static Map<String, Object> source(Citation c) {
         return ordered("author", c.work().author(), "title", c.work().title(), "edition", c.work().edition(),
                 "section", c.section(), "pages", c.pages(), "after", c.after(), "text", c.text(), "rule", c.rule(), "note", c.note());
     }
